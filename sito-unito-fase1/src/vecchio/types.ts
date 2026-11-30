@@ -26,6 +26,8 @@ export interface RichiestaBiga {
   /** Se non impostato, il motore sceglie in base alla finestra ambiente. */
   tuttaInFrigo?: boolean;
   oreAmbienteMisto?: string;
+  frigoPrima?: boolean;
+  idratazioneScelta?: string;
   /** Temperatura dell'ambiente, in °C. */
   temperatura: number;
   /**
@@ -43,6 +45,7 @@ export interface RichiestaBiga {
 
 /** Esito del motore della biga: idratazione, attesa e consigli. */
 export interface PianoBiga {
+  frigoPrima?: boolean;
   temperatura: number;
   temperaturaFrigo: number;
   oreTotali: number;

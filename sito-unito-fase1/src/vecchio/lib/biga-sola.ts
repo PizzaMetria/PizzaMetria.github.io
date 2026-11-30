@@ -48,6 +48,7 @@ export const BIGA_SOLA_ID = 'biga-sola';
 export interface RichiestaBigaSola {
   /** Se non impostato, il motore sceglie in base alla finestra ambiente. */
   tuttaInFrigo?: boolean;
+  idratazioneScelta?: string;
   /** Farina della biga, in chilogrammi. */
   farinaKg: number;
   /** Temperatura dell'ambiente, in °C. */
@@ -127,7 +128,7 @@ function configurazione(
       {
         titolo: 'Lascia maturare',
         paragrafi: [
-          'Chiudi la biga in un contenitore ermetico e lasciala maturare {maturazioneBiga}. Se hai scelto la maturazione in frigorifero, usala direttamente nell’impasto finale: non serve riportarla a temperatura ambiente.',
+          piano.frigoPrima ? 'Chiudi la biga in un contenitore ermetico e lasciala maturare prima in frigorifero e poi a temperatura ambiente: {maturazioneBiga}. A fine maturazione, usala nell’impasto finale.' : 'Chiudi la biga in un contenitore ermetico e lasciala maturare {maturazioneBiga}. Se hai scelto la maturazione in frigorifero, usala direttamente nell’impasto finale: non serve riportarla a temperatura ambiente.',
         ],
       },
       {

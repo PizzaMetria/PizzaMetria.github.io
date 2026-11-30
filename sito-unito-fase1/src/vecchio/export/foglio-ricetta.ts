@@ -1,3 +1,4 @@
+import { testoDurata } from '../lib/durate';
 import { orarioFase } from '../../lib/orari';
 import { completaCoppia, spostaOrarioBiga } from '../lib/orari';
 import type { DatiFoglio, FaseFoglio, PassoFoglio } from '../../export/foglio';
@@ -76,15 +77,21 @@ export function datiFoglioRicetta(
   const marcia: PassoFoglio[] = [];
   if (piano && richiesta?.oreAmbienteMisto !== undefined && richiesta.oraImpasto && richiesta.oraPronta) {
     const { inizio, fine } = completaCoppia(richiesta.oraImpasto, richiesta.oraPronta, data);
-    const ingressoFrigo = spostaOrarioBiga(inizio, piano.oreAmbiente);
-    for (const fase of [
-      { da: inizio, a: ingressoFrigo, titolo: 'Biga a temperatura ambiente', ore: piano.oreAmbiente, temperatura: piano.temperatura },
-      { da: ingressoFrigo, a: fine, titolo: 'Biga in frigorifero', ore: piano.oreFrigo, temperatura: piano.temperaturaFrigo },
-    ]) {
+    const fasi = richiesta.frigoPrima ? [
+      {titolo:'Biga in frigorifero',ore:piano.oreFrigo,temperatura:piano.temperaturaFrigo},
+      {titolo:'Biga a temperatura ambiente',ore:piano.oreAmbiente,temperatura:piano.temperatura},
+    ] : [
+      {titolo:'Biga a temperatura ambiente',ore:piano.oreAmbiente,temperatura:piano.temperatura},
+      {titolo:'Biga in frigorifero',ore:piano.oreFrigo,temperatura:piano.temperaturaFrigo},
+    ];
+    let da=inizio;
+    for (const [indice, dati] of fasi.entries()) {
+      const a=indice===fasi.length-1?fine:spostaOrarioBiga(da,dati.ore);
+      const fase={...dati,da,a};da=a;
       const fineFase = orarioFase(new Date(fase.a));
       marcia.push({
         quando: '', orario: orarioFase(new Date(fase.da)), titolo: fase.titolo,
-        nota: `Fino a ${fineFase.giorno} alle ${fineFase.ora} · ${formattaNumero(fase.ore, 2)} h a ${formattaNumero(fase.temperatura)} °C`,
+        nota: `Fino a ${fineFase.giorno} alle ${fineFase.ora} · ${testoDurata(fase.ore)} a ${formattaNumero(fase.temperatura)} °C`,
       });
     }
   }

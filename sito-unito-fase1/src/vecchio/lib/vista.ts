@@ -1,3 +1,4 @@
+import { testoDurata } from './durate';
 import { consiglioForzaRicetta } from './forza-biga';
 import type {
   FaseCalcolata,
@@ -96,16 +97,16 @@ export function sottotitoloRicetta(ricetta: RicettaConfig): string {
  * frigorifero, quindi non c'è una fase in ambiente da sommare.
  */
 export function testoMaturazione(piano: PianoBiga): string {
-  const inFrigo = `${formattaNumero(piano.oreFrigo, 1)} h a ${formattaTemperatura(
+  const inFrigo = `${testoDurata(piano.oreFrigo)} a ${formattaTemperatura(
     piano.temperaturaFrigo,
   )}`;
-  if (piano.oreAmbiente <= 0.05 && piano.oreFrigo > 0.05) return inFrigo;
+  if (Math.round(piano.oreAmbiente * 60) === 0 && Math.round(piano.oreFrigo * 60) > 0) return inFrigo;
 
-  const inAmbiente = `${formattaNumero(piano.oreAmbiente, 1)} h a ${formattaTemperatura(
+  const inAmbiente = `${testoDurata(piano.oreAmbiente)} a ${formattaTemperatura(
     piano.temperatura,
   )}`;
-  if (piano.oreFrigo <= 0.05) return inAmbiente;
-  return `${inAmbiente} + ${inFrigo}`;
+  if (Math.round(piano.oreFrigo * 60) === 0) return inAmbiente;
+  return piano.frigoPrima ? `${inFrigo} in frigorifero, poi ${inAmbiente} a temperatura ambiente` : `${inAmbiente} + ${inFrigo}`;
 }
 
 export function etichettaModalita(modalita: RisultatoCalcolo['modalita']): string {
@@ -349,8 +350,13 @@ function creaFasi(risultato: RisultatoCalcolo, ricetta: RicettaConfig): FaseVist
     id: fase.id,
     titolo: fase.titolo,
     nota: fase.nota,
-    avviso: fase.id === 'biga' && risultato.pianoBiga && ricetta.quotaFarinaBiga !== 1
-      ? `Chiusura a circa 25 °C. Maturazione: ${testoMaturazione(risultato.pianoBiga)}.`
+    avviso: fase.id === 'biga' && risultato.pianoBiga
+      ? [
+          ricetta.quotaFarinaBiga !== 1
+            ? `Chiusura a circa 25 °C. Maturazione: ${testoMaturazione(risultato.pianoBiga)}.`
+            : fase.avviso,
+          risultato.pianoBiga.avviso,
+        ].filter(Boolean).join(' ') || undefined
       : fase.avviso,
     voci: fase.voci.map((voce) => ({
       etichetta: voce.etichetta,

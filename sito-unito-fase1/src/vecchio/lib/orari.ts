@@ -21,7 +21,7 @@ export function testoDataLocale(data: Date): string {
 export function spostaOrarioBiga(inizio: string, ore: number): string {
   const data = new Date(inizio);
   return Number.isFinite(data.getTime())
-    ? testoDataLocale(new Date(data.getTime() + ore * 3_600_000))
+    ? testoDataLocale(new Date(data.getTime() + Math.round(ore * 3_600_000)))
     : '';
 }
 
@@ -128,7 +128,7 @@ export function completaCoppia(
 
 /** Nuovo percorso: rinnova gli istanti conservando il programma scelto. */
 export function rinnovaOrariBiga(biga: RichiestaBiga, adesso = new Date()): RichiestaBiga {
-  const inizio = impastoPredefinito(0, adesso);
+  const inizio = orarioPredefinito(0, 8, adesso);
   const durata = biga.tuttaInFrigo && biga.oreAmbienteMisto === undefined ? 24 : biga.ore;
   return { ...biga, oraImpasto: inizio, oraPronta: spostaOrarioBiga(inizio, durata), ore: durata };
 }
@@ -152,20 +152,30 @@ export function cambiaOrarioBiga(
 }
 
 
+/** I selettori locali lavorano al minuto: entrambe le viste usano la stessa origine. */
+function istanteAlMinuto(testo: string): number | null {
+  if (!testo) return null;
+  const ms = new Date(testo).getTime();
+  return Number.isFinite(ms) ? Math.round(ms / 60_000) * 60_000 : null;
+}
+
 /** Istante di ingresso in frigo, espresso al minuto come il selettore di data. */
 export function ingressoFrigoDaOre(inizio: string, testoOre: string): string {
   const scritto = testoOre.trim().replace(',', '.');
   if (!/^-?\d+(?:\.\d+)?$/.test(scritto)) return '';
   const ore = Number(scritto);
-  if (!Number.isFinite(ore)) return '';
-  return spostaOrarioBiga(inizio, Math.round(ore * 60) / 60);
+  const partenza = istanteAlMinuto(inizio);
+  if (!Number.isFinite(ore) || partenza === null) return '';
+  const arrivo = partenza + Math.round(ore * 60) * 60_000;
+  return Number.isFinite(new Date(arrivo).getTime()) ? testoDataLocale(new Date(arrivo)) : '';
 }
 
 /** Mantiene anche durate fuori programma per farle segnalare dal motore. */
 export function oreDaIngressoFrigo(inizio: string, ingresso: string): string {
-  if (!inizio || !ingresso) return '';
-  const a = new Date(inizio).getTime();
-  const b = new Date(ingresso).getTime();
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return '';
+  const a = istanteAlMinuto(inizio);
+  const b = istanteAlMinuto(ingresso);
+  if (a === null || b === null) return '';
+  // Non arrotondare a centesimi: 721 minuti devono restare 721 minuti anche
+  // dopo molti passaggi data→ore→data. I secondi non visibili non sottraggono 0,01 h.
   return String((b - a) / 3_600_000).replace('.', ',');
 }

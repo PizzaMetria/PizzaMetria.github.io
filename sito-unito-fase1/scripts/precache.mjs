@@ -15,7 +15,9 @@ for (const prefisso of ['PaginePdf-', 'pdf-', 'pdf.worker.min-']) {
 // solo (è già successo: il build aveva lasciato fuori la verifica di Google).
 const pagina = await readFile(new URL('index.html', dist), 'utf8');
 for (const tag of ['google-site-verification', 'static.cloudflareinsights.com/beacon.min.js']) {
-  if (!pagina.includes(tag)) {
+  if (process.argv.includes('--prova')) {
+    if (pagina.includes(tag)) throw new Error(`Tag non ammesso nella prova: ${tag}`);
+  } else if (!pagina.includes(tag)) {
     throw new Error(`Tag mancante in dist/index.html: ${tag}`);
   }
 }

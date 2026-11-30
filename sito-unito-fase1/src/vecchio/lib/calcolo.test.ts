@@ -96,22 +96,17 @@ describe('Pizza in teglia con biga — 1 kg di farina', () => {
     vicino(risultato.pesoImpastoG, 1895.5);
   });
 
-  it('l’ora in cui la biga è pronta decide l’attesa', () => {
-    const conOrari = calcolaPerFarina(tegliaBiga, 1, null, {
-      tipoLievito: 'fresco',
-      autolisi: false,
-      biga: {
-        temperatura: 21,
-        ore: 24,
-        temperaturaFrigo: 4,
-        oraImpasto: '08:00',
-        oraPronta: '18:00',
-      },
+  it('gli orari prevalgono sulle ore salvate e fuori supporto non calcola dosi', () => {
+    const biga = { temperatura: 21, ore: 24, temperaturaFrigo: 4,
+      tuttaInFrigo: false, oraImpasto: '08:00', oraPronta: '18:00' };
+    expect(() => calcolaPerFarina(tegliaBiga, 1, null, {
+      tipoLievito: 'fresco', autolisi: false, biga,
+    })).toThrow('fuori');
+    const r = calcolaPerFarina(tegliaBiga, 1, null, {
+      tipoLievito: 'fresco', autolisi: false, biga: { ...biga, oraPronta: '00:00' },
     });
-
-    // Dieci ore, non le 24 salvate: comandano gli orari.
-    expect(conOrari.pianoBiga?.oreTotali).toBeCloseTo(10, 6);
-    expect(conOrari.pianoBiga?.idratazione).toBeGreaterThan(40);
+    expect(r.pianoBiga?.oreTotali).toBe(16);
+    expect(Number.isFinite(r.acquaTotaleG)).toBe(true);
   });
 
   it('non ha fasi di autolisi quando è disattivata', () => {

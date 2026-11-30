@@ -1,11 +1,13 @@
+import { OrarioBiga } from './OrarioBiga';
+import { testoDurata } from '../lib/durate';
 import { orarioFase } from '../../lib/orari';
 import { useRef, useState } from 'react';
 import type { TipoEsportazione, TipoLievito } from '../types';
 import { calcolaBigaSola, oreTraDate } from '../lib/biga-sola';
-import { FRIGO, oreAmbienteSuggerite, stimaBigaMista } from '../lib/motore-biga';
+import { FRIGO, oreAmbienteSuggerite, stimaBigaMistaDaCampo } from '../lib/motore-biga';
 import { SceltaFrigoBiga } from './SceltaFrigoBiga';
 import { TempoAmbienteBiga } from './TempoAmbienteBiga';
-import { giornoDi, impastoPredefinito, oraDi, spostaOrarioBiga } from '../lib/orari';
+import { giornoDi, orarioPredefinito, oraDi, spostaOrarioBiga } from '../lib/orari';
 import { creaNomeFile } from '../lib/nomeFile';
 import { testoMaturazione } from '../lib/vista';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -39,22 +41,6 @@ function leggi(testo: string, difetto: number): number {
 }
 
 /** «24 ore», «1 giorno e 2 ore»: l'attesa si legge a colpo d'occhio. */
-function testoAttesa(ore: number): string {
-  if (ore <= 0) return 'nessuna attesa';
-  const giorni = Math.floor(ore / 24);
-  const resto = Math.round((ore - giorni * 24) * 10) / 10;
-  const parti: string[] = [];
-
-  if (giorni > 0) {
-    parti.push(`${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`);
-  }
-  if (resto > 0 || giorni === 0) {
-    parti.push(
-      `${String(resto).replace('.', ',')} ${resto === 1 ? 'ora' : 'ore'}`,
-    );
-  }
-  return parti.join(' e ');
-}
 
 const LIMITI = {
   farinaKg: { min: 0.1, max: 20 },
@@ -82,9 +68,10 @@ const PASSI = ['Dosi e tempi', 'Il tuo impasto'];
  */
 export function CalcolatoreBiga() {
   const [farina, setFarina] = useState('1');
-  const [inizio, setInizio] = useState(() => impastoPredefinito(0));
-  const [fine, setFine] = useState(() => impastoPredefinito(24));
+  const [inizio, setInizio] = useState(() => orarioPredefinito(0));
+  const [fine, setFine] = useState(() => orarioPredefinito(1));
   const [misto, setMisto] = useState(false);
+  const [frigoPrima,setFrigoPrima]=useState(false);
   const [oreMiste, setOreMiste] = useState('');
   const [tuttaInFrigo, setTuttaInFrigo] = useState<boolean | undefined>(true);
   const [temperatura, setTemperatura] = useState('20');
@@ -140,18 +127,21 @@ export function CalcolatoreBiga() {
   const oreInFrigo = ore - oreAmbiente;
   const suggerimentoMisto = attesa === null ? null : oreAmbienteSuggerite(gradi, gradiFrigo, attesa);
 
-  const stimaMista = misto && attesa !== null ? stimaBigaMista(gradi, gradiFrigo, oreAmbiente, oreInFrigo) : null;
-  const idratazioneMista = stimaMista?.idratazione;
+  const stimaMista = misto && attesa !== null ? stimaBigaMistaDaCampo(gradi, gradiFrigo, ore, oreMiste) : null;
+  
   const programmaMistoValido = stimaMista?.piano !== undefined;
   const { risultato, config, piano } = calcolaBigaSola({
     farinaKg, temperatura: gradi, temperaturaFrigo: gradiFrigo, ore, tuttaInFrigo, lievito,
-  }, stimaMista?.piano);
-  const pianoValido = misto ? programmaMistoValido : attesa !== null && piano.stato === 'ok';
-  const ingressoFrigo = programmaMistoValido ? spostaOrarioBiga(inizio, oreAmbiente) : '';
-  const fasiMiste = programmaMistoValido ? [
-    { data: inizio, fine: ingressoFrigo, titolo: 'A temperatura ambiente', nota: `${testoAttesa(oreAmbiente)} a ${gradi} °C` },
-    { data: ingressoFrigo, fine, titolo: 'In frigorifero', nota: `${testoAttesa(oreInFrigo)} a ${gradiFrigo} °C` },
-  ] : [];
+  }, stimaMista?.piano ? {...stimaMista.piano,frigoPrima} : undefined);
+  const pianoValido = attesa !== null && piano.stato === 'ok' && (!misto || programmaMistoValido);
+  const ingressoFrigo = programmaMistoValido ? spostaOrarioBiga(inizio, frigoPrima ? oreInFrigo : oreAmbiente) : '';
+  const fasiMiste = programmaMistoValido ? (frigoPrima ? [
+    { data: inizio, fine: ingressoFrigo, titolo: 'In frigorifero', nota: `${testoDurata(oreInFrigo)} a ${gradiFrigo} °C` },
+    { data: ingressoFrigo, fine, titolo: 'A temperatura ambiente', nota: `${testoDurata(oreAmbiente)} a ${gradi} °C` },
+  ] : [
+    { data: inizio, fine: ingressoFrigo, titolo: 'A temperatura ambiente', nota: `${testoDurata(oreAmbiente)} a ${gradi} °C` },
+    { data: ingressoFrigo, fine, titolo: 'In frigorifero', nota: `${testoDurata(oreInFrigo)} a ${gradiFrigo} °C` },
+  ]) : [];
 
   function attivaFrigo() {
     const pronta = spostaOrarioBiga(inizio, FRIGO.massimoOre);
@@ -192,7 +182,7 @@ export function CalcolatoreBiga() {
             ...passo,
             paragrafi: [
               'Chiudi la biga in un contenitore ermetico.',
-              'A fine maturazione, usa la biga direttamente nell’impasto finale appena tolta dal frigo.',
+              frigoPrima ? 'A fine maturazione in ambiente, usa la biga nell’impasto finale.' : 'A fine maturazione, usa la biga direttamente nell’impasto finale appena tolta dal frigo.',
             ],
           } : passo),
         } : dati, ottimizza);
@@ -322,28 +312,16 @@ export function CalcolatoreBiga() {
           <span className="block text-xs font-semibold text-inchiostro-tenue">
             Quando la prepari?
           </span>
-          <input
-            type="datetime-local"
-            value={inizio}
-            onChange={(evento) => {
-              const nuovaPartenza = evento.target.value;
-              const durata = tuttaInFrigo && !misto ? 24 : (attesa ?? 24);
-              setInizio(nuovaPartenza);
-              setFine(spostaOrarioBiga(nuovaPartenza, durata));
-            }}
-            className="mt-1 min-h-11 w-full rounded-xl border border-bordo bg-carta px-3 text-sm font-semibold text-inchiostro tabular-nums"
-          />
+          <OrarioBiga label="Quando la prepari?" value={inizio} onChange={(nuovaPartenza)=>{
+            const durata=tuttaInFrigo&&!misto?24:(attesa??24);
+            setInizio(nuovaPartenza);setFine(spostaOrarioBiga(nuovaPartenza,durata));
+          }}/>
         </label>
         <label className="block">
           <span className="block text-xs font-semibold text-inchiostro-tenue">
             Quando ti serve la biga?
           </span>
-          <input
-            type="datetime-local"
-            value={fine}
-            onChange={(evento) => setFine(evento.target.value)}
-            className="mt-1 min-h-11 w-full rounded-xl border border-bordo bg-carta px-3 text-sm font-semibold text-inchiostro tabular-nums"
-          />
+          <OrarioBiga label="Quando ti serve la biga?" value={fine} onChange={setFine}/>
         </label>
       </div>
 
@@ -357,7 +335,7 @@ export function CalcolatoreBiga() {
         </p>
       ) : (
         <p className="mt-3 text-xs leading-relaxed text-inchiostro-tenue">
-          Attesa: <strong className="text-inchiostro">{testoAttesa(ore)}</strong>{' '}
+          Attesa: <strong className="text-inchiostro">{testoDurata(ore)}</strong>{' '}
           {misto ? 'dalla preparazione alla fine prevista.' : 'dall’impasto alla biga pronta.'}
         </p>
       )}
@@ -386,10 +364,12 @@ export function CalcolatoreBiga() {
             fine={fine}
             ore={oreMiste}
             onChange={setOreMiste}
+            frigoPrima={frigoPrima} onOrdineChange={setFrigoPrima}
           />
           {programmaMistoValido ? (
             <>
-              <p className="text-sm font-semibold">Idratazione stimata: {idratazioneMista}%</p>
+              <p className="text-sm font-semibold">Idratazione: {String(piano.idratazione).replace('.', ',')}%</p>
+              {piano.avviso ? <p className="text-xs text-inchiostro-tenue">{piano.avviso}</p> : null}
               <ol className="space-y-1 text-sm">
                 {fasiMiste.map(({ data, fine, titolo, nota }) => (
                   <li key={titolo}>
@@ -418,6 +398,7 @@ export function CalcolatoreBiga() {
             {piano.consiglio}
           </p>
         ) : null}
+        {pianoValido && piano.avviso ? <p className="mt-2 text-sm text-inchiostro-tenue">{piano.avviso}</p> : null}
         {pianoValido ? <AvvisoIdratazione
           ricettaId="biga"
           idratazione={piano.idratazione}

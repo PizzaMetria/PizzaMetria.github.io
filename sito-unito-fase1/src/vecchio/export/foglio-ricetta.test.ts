@@ -102,15 +102,17 @@ describe('foglio della ricetta', () => {
 it.each([RICETTA_CANOTTO, RICETTA_TEGLIA_BIGA])('integra il piano misto nel PDF di $nome', (ricetta) => {
   const opzioni = opzioniIniziali(ricetta);
   const biga = {
-    temperatura: 21, temperaturaFrigo: 4, ore: 24, oreAmbienteMisto: '12',
+    temperatura: 13, temperaturaFrigo: 4, ore: 24, oreAmbienteMisto: '13',
     oraImpasto: '2026-11-13T20:00', oraPronta: '2026-11-14T20:00',
   };
   const config = { ...ricetta, motoreBiga: biga };
   const risultato = calcolaPerPanetti(config, 3, 280, { ...opzioni, biga });
-  expect(risultato.pianoBiga).toMatchObject({ oreAmbiente: 12, oreFrigo: 12 });
+  expect(risultato.pianoBiga).toMatchObject({ oreAmbiente: 13, oreFrigo: 11, idratazione: 47 });
   expect(risultato.pesoImpastoG).toBeCloseTo(840);
   const foglio = datiFoglioRicetta(risultato, config);
-  expect(foglio.marcia?.map((passo) => passo.orario?.ora)).toEqual(['20:00', '08:00']);
+  expect(foglio.fasi?.[0].avviso).not.toContain('prova');
+  expect(foglio.fasi?.[0].avviso).toContain('13 h a 13 °C + 11 h a 4 °C');
+  expect(foglio.marcia?.map((passo) => passo.orario?.ora)).toEqual(['20:00', '09:00']);
   expect(foglio.passi[0].titolo).toBe('Prepara la biga');
   const pdf = new TextDecoder('latin1').decode(creaPdf(foglio));
   expect(pdf).toContain('(PROCEDIMENTO) Tj');
@@ -217,4 +219,16 @@ it.each([false, true])('mostra farina e idratazione prima degli ingredienti del 
     expect(pdf.indexOf(testo)).toBeLessThan(ingredienti);
   }
   expect(pdf).not.toContain('(PARAMETRI DELLA RICETTA) Tj');
+});
+
+it.each([RICETTA_CANOTTO,RICETTA_TEGLIA_BIGA])('ordine inverso coerente in dosi e foglio di $nome',ricetta=>{
+ const base={temperatura:13,temperaturaFrigo:4,ore:24,oreAmbienteMisto:'13',oraImpasto:'2026-11-13T20:00',oraPronta:'2026-11-14T20:00'};
+ const biga={...base,frigoPrima:true};const config={...ricetta,motoreBiga:biga};
+ const r=calcolaPerPanetti(config,3,280,{...opzioniIniziali(config),biga});
+ const originale=calcolaPerPanetti({...ricetta,motoreBiga:base},3,280,{...opzioniIniziali(ricetta),biga:base});
+ expect(r.ingredienti).toEqual(originale.ingredienti);expect(r.pianoBiga?.frigoPrima).toBe(true);
+ const foglio=datiFoglioRicetta(r,config);
+ expect(foglio.marcia?.map(p=>p.titolo)).toEqual(['Biga in frigorifero','Biga a temperatura ambiente']);
+ expect(foglio.marcia?.map(p=>p.orario?.ora)).toEqual(['20:00','07:00']);
+ expect(foglio.fasi?.[0].avviso).toContain('11 h a 4 °C in frigorifero, poi 13 h a 13 °C a temperatura ambiente');
 });

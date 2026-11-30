@@ -94,10 +94,10 @@ describe('calcolo della sola biga', () => {
 });
 
 it('usa lo stesso piano misto per la scheda e per le dosi', () => {
-  const stima = stimaBigaMista(21, 4, 12, 12);
+  const stima = stimaBigaMista(13, 4, 13, 11);
   expect(stima.piano).toBeDefined();
   const { risultato, config } = calcolaBigaSola(base, stima.piano);
-  expect(risultato.pianoBiga).toMatchObject({ oreAmbiente: 12, oreFrigo: 12 });
+  expect(risultato.pianoBiga).toMatchObject({ oreAmbiente: 13, oreFrigo: 11 });
   expect(config.idratazioneBiga).toBe(stima.idratazione! / 100);
   expect(risultato.ingredienti.find((voce) => voce.chiave === 'acqua-biga')?.grammi)
     .toBe(stima.idratazione! * 10);

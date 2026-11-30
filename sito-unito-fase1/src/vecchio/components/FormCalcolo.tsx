@@ -1,3 +1,5 @@
+import { OrarioBiga } from './OrarioBiga';
+import { testoDurata } from '../lib/durate';
 import { formattaNumero } from '../lib/formato';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PulsantePasso } from '../../components/Passi';
@@ -145,7 +147,7 @@ export function FormCalcolo({
   const stimaMista = richiestaBiga && misto && oreDagliOrari !== null
     ? stimaBigaMistaDaCampo(richiestaBiga.temperatura, richiestaBiga.temperaturaFrigo, oreBiga, oreMiste)
     : null;
-  const pianoBiga = stimaMista?.piano ?? (richiestaBiga
+  const pianoBase = stimaMista?.piano ?? (richiestaBiga
     ? pianoMotore({
         temperatura: richiestaBiga.temperatura,
         temperaturaFrigo: richiestaBiga.temperaturaFrigo,
@@ -153,6 +155,7 @@ export function FormCalcolo({
         tuttaInFrigo: richiestaBiga.tuttaInFrigo,
       })
     : null);
+  const pianoBiga = pianoBase;
 
   const attivaFrigoBiga = () => {
     const oraPronta = spostaOrarioBiga(inizioBiga, FRIGO.massimoOre);
@@ -203,7 +206,7 @@ export function FormCalcolo({
     onCambiaCampo('teglie', 'latoB', latoB);
   }
 
-  const bigaNonValida = pianoBiga !== null && (oreDagliOrari === null || (misto ? !stimaMista?.piano : pianoBiga.stato !== 'ok'));
+  const bigaNonValida = pianoBiga !== null && (oreDagliOrari === null || (pianoBiga.stato !== 'ok' || (misto && !stimaMista?.piano)));
 
   /*
    * Quando la biga non si può pianificare il tasto si spegne. Senza una ragione
@@ -214,13 +217,13 @@ export function FormCalcolo({
     : oreDagliOrari === null
       ? 'La biga non può essere pronta prima di essere preparata: sposta avanti il giorno o l’ora di fine.'
       : misto && (oreMiste ?? '').trim() === ''
-        ? `Scegli quante ore lasciare a temperatura ambiente: con ${testoNumero(Math.round(oreBiga * 10) / 10)} ore in tutto il motore non propone una ripartizione da solo. Scrivi le ore, oppure scegli «24 ore in frigo»: sopra i 27 °C in casa la biga va tutta in frigo.`
+        ? `Scegli quante ore lasciare a temperatura ambiente: con ${testoDurata(oreBiga)} in tutto il motore non propone una ripartizione da solo. Scrivi le ore, oppure scegli un altro programma.`
         : misto && !stimaMista?.piano
           ? stimaMista && 'errore' in stimaMista
             ? stimaMista.errore
             : 'Con questa temperatura e queste ore il motore non trova una maturazione valida: abbassa la temperatura ambiente o scegli «24 ore in frigo».'
           : pianoBiga?.stato === 'oltre-modello'
-            ? 'Sopra i 27 °C il motore non copre la maturazione della biga: scegli «24 ore in frigo» oppure abbassa la temperatura ambiente.'
+            ? pianoBiga.consiglio ?? 'Programma fuori dal campo di calcolo.'
             : pianoBiga?.stato === 'troppo-corto'
               ? 'Le ore a disposizione sono poche per una biga: parti prima oppure allunga l’attesa.'
               : pianoBiga?.stato === 'troppo-lungo'
@@ -345,8 +348,7 @@ export function FormCalcolo({
             Maturazione della biga
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-inchiostro-tenue">
-            L’idratazione della biga la decide il motore, non è fissa: conta
-            l’attesa dall’impasto alla biga pronta e le due temperature.
+            L’idratazione della biga dipende dall’attesa e dalle temperature impostate.
           </p>
 
           <div className="mt-3 grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
@@ -354,27 +356,13 @@ export function FormCalcolo({
               <span className="block text-xs font-semibold text-inchiostro-tenue">
                 Quando la prepari?
               </span>
-              <input
-                type="datetime-local"
-                value={inizioBiga}
-                onChange={(evento) =>
-                  cambiaOrario('oraImpasto', evento.target.value)
-                }
-                className="mt-1 min-h-11 w-full rounded-xl border border-bordo bg-carta px-3 text-base font-semibold text-inchiostro tabular-nums"
-              />
+              <OrarioBiga label="Quando la prepari?" value={inizioBiga} onChange={valore=>cambiaOrario('oraImpasto',valore)}/>
             </label>
             <label className="block">
               <span className="block text-xs font-semibold text-inchiostro-tenue">
                 Quando ti serve la biga?
               </span>
-              <input
-                type="datetime-local"
-                value={fineBiga}
-                onChange={(evento) =>
-                  cambiaOrario('oraPronta', evento.target.value)
-                }
-                className="mt-1 min-h-11 w-full rounded-xl border border-bordo bg-carta px-3 text-base font-semibold text-inchiostro tabular-nums"
-              />
+              <OrarioBiga label="Quando ti serve la biga?" value={fineBiga} onChange={valore=>cambiaOrario('oraPronta',valore)}/>
             </label>
           </div>
 
@@ -440,11 +428,12 @@ export function FormCalcolo({
                 fine={fineBiga}
                 ore={oreMiste ?? ''}
                 onChange={(valore) => cambiaBiga({ oreAmbienteMisto: valore })}
+                frigoPrima={richiestaBiga?.frigoPrima} onOrdineChange={(frigoPrima)=>cambiaBiga({frigoPrima})}
               />
               {stimaMista?.piano ? (
                 <p className="mt-2 text-xs">
-                  Metti in frigorifero {giornoDi(spostaOrarioBiga(inizioBiga, stimaMista.piano.oreAmbiente))}
-                  {' alle '}{oraDi(spostaOrarioBiga(inizioBiga, stimaMista.piano.oreAmbiente))}.
+                  {richiestaBiga?.frigoPrima?'Togli dal frigorifero':'Metti in frigorifero'} {giornoDi(spostaOrarioBiga(inizioBiga, richiestaBiga?.frigoPrima?stimaMista.piano.oreFrigo:stimaMista.piano.oreAmbiente))}
+                  {' alle '}{oraDi(spostaOrarioBiga(inizioBiga, richiestaBiga?.frigoPrima?stimaMista.piano.oreFrigo:stimaMista.piano.oreAmbiente))}.
                 </p>
               ) : stimaMista ? <p role="status" className="mt-2 text-xs text-errore">{stimaMista.errore}</p> : null}
             </div>
@@ -460,7 +449,7 @@ export function FormCalcolo({
           ) : !bigaNonValida ? (
             <p className="mt-2.5 text-xs leading-relaxed text-inchiostro">
               Attesa:{' '}
-              <strong>{testoNumero(Math.round(oreBiga * 10) / 10)} ore</strong>
+              <strong>{testoDurata(oreBiga)}</strong>
               {giornoPronta && oraPronta
                 ? `, biga pronta ${giornoPronta} alle ${oraPronta}`
                 : ''}
@@ -470,7 +459,11 @@ export function FormCalcolo({
             </p>
           ) : null}
 
-          {!misto && pianoBiga.consiglio ? (
+          {pianoBiga.avviso && !bigaNonValida ? (
+            <p className="mt-2 text-xs text-inchiostro-tenue">{pianoBiga.avviso}</p>
+          ) : null}
+
+          {pianoBiga.consiglio ? (
             <p className="mt-2 rounded-lg border border-terracotta/40 bg-terracotta/10 px-2.5 py-2 text-xs leading-relaxed text-inchiostro">
               {pianoBiga.consiglio}
             </p>

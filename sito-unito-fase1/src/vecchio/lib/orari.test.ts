@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  spostaOrarioBiga,
   ingressoFrigoDaOre,
   oreDaIngressoFrigo,
   cambiaOrarioBiga,
@@ -85,8 +86,8 @@ describe('orari dei nuovi calcoli biga', () => {
 
   it('rinnova le vecchie date mantenendo 24 ore dal nuovo inizio', () => {
     const nuova = rinnovaOrariBiga(biga, new Date('2026-11-21T09:30:00'));
-    expect(nuova.oraImpasto).toBe('2026-11-21T09:45');
-    expect(nuova.oraPronta).toBe('2026-11-22T09:45');
+    expect(nuova.oraImpasto).toBe('2026-11-21T08:00');
+    expect(nuova.oraPronta).toBe('2026-11-22T08:00');
   });
 
   it('sposta la fine quando si modifica la preparazione in frigo', () => {
@@ -148,5 +149,59 @@ describe('ore ambiente e orario di ingresso in frigorifero', () => {
 
   it('usa la differenza reale tra istanti anche al cambio di ora legale', () => {
     expect(oreDaIngressoFrigo('2026-10-25T01:30:00+02:00', '2026-10-25T03:30:00+01:00')).toBe('3');
+  });
+});
+
+
+it('conserva tutti i minuti nel ciclo data, durata, data senza arretrare', () => {
+  const inizio = '2026-11-27T07:55';
+  for (let minuti = 1; minuti < 24 * 60; minuti += 1) {
+    const ingresso = spostaOrarioBiga(inizio, minuti / 60);
+    const durata = oreDaIngressoFrigo(inizio, ingresso);
+    expect(ingressoFrigoDaOre(inizio, durata)).toBe(ingresso);
+    expect(new Date(ingresso).getTime() - new Date(inizio).getTime()).toBe(minuti * 60000);
+  }
+});
+
+
+describe('sincronizzazione libera ore/data del misto', () => {
+  const inizio = '2026-11-27T07:55';
+  it('13 ore rimangono 13 passando dal numero alla data e viceversa', () => {
+    const data = ingressoFrigoDaOre(inizio, '13');
+    expect(data).toBe('2026-11-27T20:55');
+    expect(oreDaIngressoFrigo(inizio, data)).toBe('13');
+  });
+  it('cambiare liberamente la data sostituisce il precedente numero di ore', () => {
+    const nuovaData = '2026-11-27T23:25';
+    const nuoveOre = oreDaIngressoFrigo(inizio, nuovaData);
+    expect(nuoveOre).toBe('15,5');
+    expect(ingressoFrigoDaOre(inizio, nuoveOre)).toBe(nuovaData);
+    expect(ingressoFrigoDaOre(inizio, '9')).toBe('2026-11-27T16:55');
+  });
+  it('conserva i valori prima dell’inizio o oltre la fine senza bloccare la modifica', () => {
+    expect(oreDaIngressoFrigo(inizio, '2026-11-27T06:55')).toBe('-1');
+    expect(ingressoFrigoDaOre(inizio, '-1')).toBe('2026-11-27T06:55');
+    expect(oreDaIngressoFrigo(inizio, '2026-11-28T13:55')).toBe('30');
+    expect(ingressoFrigoDaOre(inizio, '30')).toBe('2026-11-28T13:55');
+  });
+  it('normalizza i secondi nascosti alla stessa origine in entrambe le viste', () => {
+    for (const partenza of ['2026-11-27T07:55:20', '2026-11-27T07:55:40']) {
+      expect(oreDaIngressoFrigo(partenza, ingressoFrigoDaOre(partenza, '13'))).toBe('13');
+    }
+  });
+  it('zero ore coincide con la partenza e non è un campo vuoto', () => {
+    expect(ingressoFrigoDaOre(inizio, '0')).toBe(inizio);
+    expect(oreDaIngressoFrigo(inizio, inizio)).toBe('0');
+    expect(ingressoFrigoDaOre(inizio, '')).toBe('');
+  });
+  it('arrotonda una sola volta al minuto e resta stabile dopo 20 passaggi', () => {
+    let data = '2026-11-28T03:56';
+    for (let i = 0; i < 20; i++) data = ingressoFrigoDaOre(inizio, oreDaIngressoFrigo(inizio, data));
+    expect(data).toBe('2026-11-28T03:56');
+  });
+  it('non perde un minuto per centesimi o secondi nascosti nella durata', () => {
+    expect(ingressoFrigoDaOre(inizio, '12,99')).toBe('2026-11-27T20:54');
+    const ore = oreDaIngressoFrigo(inizio, '2026-11-27T20:54');
+    expect(ingressoFrigoDaOre(inizio, ore)).toBe('2026-11-27T20:54');
   });
 });

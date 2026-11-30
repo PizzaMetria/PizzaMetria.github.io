@@ -17,38 +17,27 @@ export function SceltaFrigoBiga({
   return (
     <div className="mt-3 space-y-2 text-xs">
       <fieldset disabled={!misto && !disponibile}>
-        <legend className="mb-1.5 font-semibold text-inchiostro">{misto ? 'Dove matura la biga?' : 'Maturazione tutta in frigo'}</legend>
-        <div className="flex flex-wrap gap-1.5 rounded-lg border border-bordo bg-crema-scuro p-1">
+        <legend className="mb-2 text-sm font-semibold text-inchiostro">Maturazione della biga</legend>
+        <div className={`grid gap-2 ${misto ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {[
-            { nome: 'Automatico', valore: undefined, azione: onAutomatico },
-            { nome: misto ? '24 ore in frigo' : 'Sì', valore: true, azione: onAttiva },
-            { nome: misto ? 'Solo ambiente' : 'No', valore: false, azione: onDisattiva },
-          ].map(({ nome, valore, azione }) => (
+            { nome: 'In frigorifero', attivo: !misto?.attivo && scelta === true, azione: onAttiva, disabilitato: !inizioValido },
+            { nome: 'In ambiente', attivo: !misto?.attivo && scelta === false, azione: onDisattiva, disabilitato: false },
+            ...(misto ? [{ nome: 'Mista', attivo: misto.attivo, azione: misto.onSeleziona, disabilitato: false }] : []),
+            { nome: 'Automatica', attivo: !misto?.attivo && scelta === undefined, azione: onAutomatico, disabilitato: false },
+          ].map(({ nome, attivo, azione, disabilitato }) => (
             <button
               key={nome}
               type="button"
-              disabled={valore === true && !inizioValido}
-              aria-pressed={!misto?.attivo && scelta === valore}
+              disabled={disabilitato}
+              aria-pressed={attivo}
               onClick={azione}
-              className={`min-h-10 flex-1 rounded-md border px-2 font-semibold disabled:opacity-50 ${!misto?.attivo && scelta === valore
-                ? 'border-terracotta/60 bg-terracotta-tenue text-oro-chiaro'
-                : 'border-transparent text-inchiostro-tenue hover:border-terracotta/40'}`}
+              className={`min-h-12 w-full rounded-xl border px-2 py-3 text-center text-sm font-semibold disabled:opacity-50 ${attivo
+                ? 'border-terracotta bg-terracotta-tenue text-oro-chiaro'
+                : 'border-bordo bg-carta text-inchiostro-tenue hover:border-terracotta/40'}`}
             >
               {nome}
             </button>
           ))}
-          {misto ? (
-            <button
-              type="button"
-              aria-pressed={misto.attivo}
-              onClick={misto.onSeleziona}
-              className={`min-h-10 flex-1 rounded-md border px-2 font-semibold ${misto.attivo
-                ? 'border-terracotta/60 bg-terracotta-tenue text-oro-chiaro'
-                : 'border-transparent text-inchiostro-tenue hover:border-terracotta/40'}`}
-            >
-              Ambiente + frigo
-            </button>
-          ) : null}
         </div>
       </fieldset>
       {!misto?.attivo && disponibile && scelta === undefined && piano.stato === 'ok' ? (

@@ -28,15 +28,17 @@ async function daFile(nome) {
 }
 
 const argomento = process.argv.slice(2).find((a) => /^[0-9a-f]{64}$/.test(a)) ?? '';
-const impronta = argomento || (await daFile('.env.prova')) || (await daFile('.env.accesso'));
+const impronta = argomento || process.env.VITE_ACCESSO_HASH?.trim() || (await daFile('.env.prova')) || (await daFile('.env.accesso'));
 
-if (!impronta) {
+if (!/^[0-9a-f]{64}$/.test(impronta)) {
   console.error(
     'Manca l\'impronta della password: mettila in sito-unito-fase1/.env.accesso\n' +
       "(la stampa `npm run impronta -- \"la password\"`).",
   );
   process.exit(1);
 }
+
+if (process.argv.includes('--verifica')) process.exit(0);
 
 // Il file che il sito legge all'apertura.
 await writeFile(

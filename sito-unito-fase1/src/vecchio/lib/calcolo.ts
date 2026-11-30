@@ -112,14 +112,18 @@ function pianoDellaBiga(
   if (richiesta.oreAmbienteMisto !== undefined) {
     const stima = stimaBigaMistaDaCampo(richiesta.temperatura, richiesta.temperaturaFrigo, oreTotali, richiesta.oreAmbienteMisto);
     if (!stima.piano) throw new Error(stima.errore);
-    return stima.piano;
+    const selezionato = { ...stima.piano, frigoPrima: richiesta.frigoPrima };
+    if (selezionato.stato !== 'ok') throw new Error(selezionato.consiglio);
+    return selezionato;
   }
-  return pianoMotore({
+  const selezionato = pianoMotore({
     temperatura: richiesta.temperatura,
     temperaturaFrigo: richiesta.temperaturaFrigo,
     oreTotali,
     tuttaInFrigo: richiesta.tuttaInFrigo,
   });
+  if (selezionato.stato !== 'ok') throw new Error(selezionato.consiglio);
+  return selezionato;
 }
 
 interface CalcoloBase {

@@ -1,0 +1,881 @@
+{
+  "cases": [
+    {
+      "inerzia": false,
+      "raccordo": "nessuno",
+      "root": {
+        "ok": true,
+        "H": null,
+        "motivo": "I(60) = 0.862176 ≤ 1: nemmeno al massimo del dominio la maturazione è completa; la radice starebbe sopra 60 %",
+        "indiceMinimo": 0.5657248929422217,
+        "indiceMassimo": 0.8621760718176965,
+        "indiceRadice": null,
+        "monotona": true,
+        "saltoMinimo": 0.014086848277664599,
+        "iterazioni": 0,
+        "dominio": {
+          "min": 40,
+          "max": 60
+        },
+        "avvisi": []
+      },
+      "index": {
+        "ok": true,
+        "H": 55,
+        "indice": 0.7910601063400262,
+        "oreTotali": 24,
+        "massaG": 1560,
+        "costanteTempoOre": 3.622489211911694,
+        "temperaturaFinale": 4,
+        "temperaturaMinima": 4,
+        "temperaturaMassima": 25,
+        "passi": 2,
+        "fasi": [
+          {
+            "nome": "Ambiente",
+            "ore": 13,
+            "ambiente": 13,
+            "inFrigo": false,
+            "temperaturaIngresso": 25,
+            "temperaturaUscita": 13,
+            "indice": 0.6311613354192382,
+            "passi": 1,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          },
+          {
+            "nome": "Frigorifero",
+            "ore": 11,
+            "ambiente": 4,
+            "inFrigo": true,
+            "temperaturaIngresso": 13,
+            "temperaturaUscita": 4,
+            "indice": 0.159898770920788,
+            "passi": 1,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          }
+        ],
+        "avvisi": [],
+        "opzioni": {
+          "inerzia": false,
+          "passoMaxOre": 0.016666666666666666,
+          "raccordo": "nessuno",
+          "correzioneContinua": false,
+          "moltiplicatoreTau": 1
+        }
+      }
+    },
+    {
+      "inerzia": false,
+      "raccordo": "kappa-temperatura",
+      "root": {
+        "ok": true,
+        "H": 43.526415794294735,
+        "motivo": null,
+        "indiceMinimo": 0.9118951631306044,
+        "indiceMassimo": 1.3875165131248208,
+        "indiceRadice": 1.00000000000015,
+        "monotona": true,
+        "saltoMinimo": 0.02256660533149879,
+        "iterazioni": 38,
+        "dominio": {
+          "min": 40,
+          "max": 60
+        },
+        "avvisi": []
+      },
+      "index": {
+        "ok": true,
+        "H": 55,
+        "indice": 1.2735567825735457,
+        "oreTotali": 24,
+        "massaG": 1560,
+        "costanteTempoOre": 3.622489211911694,
+        "temperaturaFinale": 4,
+        "temperaturaMinima": 4,
+        "temperaturaMassima": 25,
+        "passi": 2,
+        "fasi": [
+          {
+            "nome": "Ambiente",
+            "ore": 13,
+            "ambiente": 13,
+            "inFrigo": false,
+            "temperaturaIngresso": 25,
+            "temperaturaUscita": 13,
+            "indice": 0.8152234492402124,
+            "passi": 1,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          },
+          {
+            "nome": "Frigorifero",
+            "ore": 11,
+            "ambiente": 4,
+            "inFrigo": true,
+            "temperaturaIngresso": 13,
+            "temperaturaUscita": 4,
+            "indice": 0.4583333333333333,
+            "passi": 1,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          }
+        ],
+        "avvisi": [],
+        "opzioni": {
+          "inerzia": false,
+          "passoMaxOre": 0.016666666666666666,
+          "raccordo": "kappa-temperatura",
+          "correzioneContinua": false,
+          "moltiplicatoreTau": 1
+        }
+      }
+    },
+    {
+      "inerzia": true,
+      "raccordo": "nessuno",
+      "root": {
+        "ok": true,
+        "H": 51.03958137686277,
+        "motivo": null,
+        "indiceMinimo": 0.7643723607931916,
+        "indiceMassimo": 1.183840941753072,
+        "indiceRadice": 1.000000000000695,
+        "monotona": true,
+        "saltoMinimo": 0.020243195108344603,
+        "iterazioni": 38,
+        "dominio": {
+          "min": 40,
+          "max": 60
+        },
+        "avvisi": []
+      },
+      "index": {
+        "ok": true,
+        "H": 55,
+        "indice": 1.0819533852667664,
+        "oreTotali": 24,
+        "massaG": 1560,
+        "costanteTempoOre": 3.622489211911694,
+        "temperaturaFinale": 4.447903226346798,
+        "temperaturaMinima": 4.447903226346798,
+        "temperaturaMassima": 25,
+        "passi": 1440,
+        "fasi": [
+          {
+            "nome": "Ambiente",
+            "ore": 13,
+            "ambiente": 13,
+            "inFrigo": false,
+            "temperaturaIngresso": 25,
+            "temperaturaUscita": 13.33161325383625,
+            "indice": 0.8056542478793133,
+            "passi": 780,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          },
+          {
+            "nome": "Frigorifero",
+            "ore": 11,
+            "ambiente": 4,
+            "inFrigo": true,
+            "temperaturaIngresso": 13.33161325383625,
+            "temperaturaUscita": 4.447903226346798,
+            "indice": 0.2762991373874532,
+            "passi": 660,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          }
+        ],
+        "avvisi": [],
+        "opzioni": {
+          "inerzia": true,
+          "passoMaxOre": 0.016666666666666666,
+          "raccordo": "nessuno",
+          "correzioneContinua": false,
+          "moltiplicatoreTau": 1
+        }
+      }
+    },
+    {
+      "inerzia": true,
+      "raccordo": "kappa-temperatura",
+      "root": {
+        "ok": true,
+        "H": null,
+        "motivo": "I(40) = 1.071544 ≥ 1: la maturazione è già completa al minimo del dominio, la radice starebbe sotto 40 %",
+        "indiceMinimo": 1.0715438727576605,
+        "indiceMassimo": 1.6450641967652757,
+        "indiceRadice": null,
+        "monotona": true,
+        "saltoMinimo": 0.02745215755856023,
+        "iterazioni": 0,
+        "dominio": {
+          "min": 40,
+          "max": 60
+        },
+        "avvisi": []
+      },
+      "index": {
+        "ok": true,
+        "H": 55,
+        "indice": 1.50666402049669,
+        "oreTotali": 24,
+        "massaG": 1560,
+        "costanteTempoOre": 3.622489211911694,
+        "temperaturaFinale": 4.447903226346798,
+        "temperaturaMinima": 4.447903226346798,
+        "temperaturaMassima": 25,
+        "passi": 1440,
+        "fasi": [
+          {
+            "nome": "Ambiente",
+            "ore": 13,
+            "ambiente": 13,
+            "inFrigo": false,
+            "temperaturaIngresso": 25,
+            "temperaturaUscita": 13.33161325383625,
+            "indice": 0.8585247816447319,
+            "passi": 780,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          },
+          {
+            "nome": "Frigorifero",
+            "ore": 11,
+            "ambiente": 4,
+            "inFrigo": true,
+            "temperaturaIngresso": 13.33161325383625,
+            "temperaturaUscita": 4.447903226346798,
+            "indice": 0.6481392388519579,
+            "passi": 660,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          }
+        ],
+        "avvisi": [],
+        "opzioni": {
+          "inerzia": true,
+          "passoMaxOre": 0.016666666666666666,
+          "raccordo": "kappa-temperatura",
+          "correzioneContinua": false,
+          "moltiplicatoreTau": 1
+        }
+      }
+    }
+  ],
+  "ours": {
+    "status": "root",
+    "H": 46.68056558119133,
+    "index": 1.0000000000519218,
+    "massGrams": 1476.8056558119133,
+    "tauHours": 0,
+    "bracket": [
+      {
+        "H": 40,
+        "index": 0.8456828508030312
+      },
+      {
+        "H": 42,
+        "index": 0.8925743726878743
+      },
+      {
+        "H": 44,
+        "index": 0.9388567328847879
+      },
+      {
+        "H": 46,
+        "index": 0.9845688064378646
+      },
+      {
+        "H": 48,
+        "index": 1.0297448184827118
+      },
+      {
+        "H": 50,
+        "index": 1.074415125887644
+      },
+      {
+        "H": 52,
+        "index": 1.1186068339777513
+      },
+      {
+        "H": 54,
+        "index": 1.1623442894937266
+      },
+      {
+        "H": 56,
+        "index": 1.205649479231858
+      },
+      {
+        "H": 58,
+        "index": 1.248542355808005
+      },
+      {
+        "H": 60,
+        "index": 1.2910411064081335
+      }
+    ]
+  },
+  "temperatureCurve": [
+    {
+      "T": 4,
+      "rate": 0.041666666666666664
+    },
+    {
+      "T": 4.1,
+      "rate": 0.042670480157033105
+    },
+    {
+      "T": 4.2,
+      "rate": 0.04366210765971874
+    },
+    {
+      "T": 4.3,
+      "rate": 0.044641025132402735
+    },
+    {
+      "T": 4.4,
+      "rate": 0.04560672602439601
+    },
+    {
+      "T": 4.5,
+      "rate": 0.04655872108333398
+    },
+    {
+      "T": 4.6,
+      "rate": 0.0474965381715015
+    },
+    {
+      "T": 4.7,
+      "rate": 0.04841972209157151
+    },
+    {
+      "T": 4.8,
+      "rate": 0.04932783442154856
+    },
+    {
+      "T": 4.9,
+      "rate": 0.05022045335871738
+    },
+    {
+      "T": 5,
+      "rate": 0.0510971735724046
+    },
+    {
+      "T": 5.1,
+      "rate": 0.05195760606537041
+    },
+    {
+      "T": 5.2,
+      "rate": 0.0528013780436544
+    },
+    {
+      "T": 5.3,
+      "rate": 0.05362813279470739
+    },
+    {
+      "T": 5.4,
+      "rate": 0.05443752957364828
+    },
+    {
+      "T": 5.5,
+      "rate": 0.05522924349749165
+    },
+    {
+      "T": 5.6,
+      "rate": 0.056002965447198724
+    },
+    {
+      "T": 5.7,
+      "rate": 0.05675840197741034
+    },
+    {
+      "T": 5.8,
+      "rate": 0.05749527523372666
+    },
+    {
+      "T": 5.9,
+      "rate": 0.05821332287740431
+    },
+    {
+      "T": 6,
+      "rate": 0.05891229801734686
+    },
+    {
+      "T": 6.1,
+      "rate": 0.05959196914927026
+    },
+    {
+      "T": 6.2,
+      "rate": 0.06025212010192926
+    },
+    {
+      "T": 6.3,
+      "rate": 0.06089254999029632
+    },
+    {
+      "T": 6.4,
+      "rate": 0.061513073175588545
+    },
+    {
+      "T": 6.5,
+      "rate": 0.062113519232042794
+    },
+    {
+      "T": 6.6,
+      "rate": 0.06269373292034323
+    },
+    {
+      "T": 6.7,
+      "rate": 0.06325357416760928
+    },
+    {
+      "T": 6.8,
+      "rate": 0.06379291805385559
+    },
+    {
+      "T": 6.9,
+      "rate": 0.06431165480483969
+    },
+    {
+      "T": 7,
+      "rate": 0.06480968979121518
+    },
+    {
+      "T": 7.1,
+      "rate": 0.06528694353391233
+    },
+    {
+      "T": 7.2,
+      "rate": 0.06574335171566993
+    },
+    {
+      "T": 7.3,
+      "rate": 0.06617886519864563
+    },
+    {
+      "T": 7.4,
+      "rate": 0.06659345004803367
+    },
+    {
+      "T": 7.5,
+      "rate": 0.06698708756162126
+    },
+    {
+      "T": 7.6,
+      "rate": 0.06735977430521702
+    },
+    {
+      "T": 7.7,
+      "rate": 0.06771152215388608
+    },
+    {
+      "T": 7.8,
+      "rate": 0.06804235833892845
+    },
+    {
+      "T": 7.9,
+      "rate": 0.06835232550053798
+    },
+    {
+      "T": 8,
+      "rate": 0.06864148174608015
+    },
+    {
+      "T": 8.1,
+      "rate": 0.0689099007139283
+    },
+    {
+      "T": 8.2,
+      "rate": 0.06915767164279754
+    },
+    {
+      "T": 8.3,
+      "rate": 0.06938489944651564
+    },
+    {
+      "T": 8.4,
+      "rate": 0.06959170479417134
+    },
+    {
+      "T": 8.5,
+      "rate": 0.06977822419557805
+    },
+    {
+      "T": 8.6,
+      "rate": 0.0699446100919921
+    },
+    {
+      "T": 8.7,
+      "rate": 0.07009103095202188
+    },
+    {
+      "T": 8.8,
+      "rate": 0.07021767137266441
+    },
+    {
+      "T": 8.9,
+      "rate": 0.0703247321854022
+    },
+    {
+      "T": 9,
+      "rate": 0.07041243056729282
+    },
+    {
+      "T": 9.1,
+      "rate": 0.07048100015697942
+    },
+    {
+      "T": 9.2,
+      "rate": 0.07053069117554837
+    },
+    {
+      "T": 9.3,
+      "rate": 0.07056177055215584
+    },
+    {
+      "T": 9.4,
+      "rate": 0.07057452205434181
+    },
+    {
+      "T": 9.5,
+      "rate": 0.07056924642294402
+    },
+    {
+      "T": 9.6,
+      "rate": 0.07054626151152087
+    },
+    {
+      "T": 9.7,
+      "rate": 0.07050590243018441
+    },
+    {
+      "T": 9.8,
+      "rate": 0.0704485216937395
+    },
+    {
+      "T": 9.9,
+      "rate": 0.07037448937401673
+    },
+    {
+      "T": 10,
+      "rate": 0.0702841932562792
+    },
+    {
+      "T": 10.1,
+      "rate": 0.07017803899957328
+    },
+    {
+      "T": 10.2,
+      "rate": 0.07005645030088441
+    },
+    {
+      "T": 10.3,
+      "rate": 0.06991986906294641
+    },
+    {
+      "T": 10.4,
+      "rate": 0.06976875556554187
+    },
+    {
+      "T": 10.5,
+      "rate": 0.06960358864011607
+    },
+    {
+      "T": 10.6,
+      "rate": 0.06942486584751245
+    },
+    {
+      "T": 10.7,
+      "rate": 0.06923310365862075
+    },
+    {
+      "T": 10.8,
+      "rate": 0.06902883763771012
+    },
+    {
+      "T": 10.9,
+      "rate": 0.06881262262819929
+    },
+    {
+      "T": 11,
+      "rate": 0.06858503294059237
+    },
+    {
+      "T": 11.1,
+      "rate": 0.06834666254228476
+    },
+    {
+      "T": 11.2,
+      "rate": 0.06809812524891413
+    },
+    {
+      "T": 11.3,
+      "rate": 0.06784005491690134
+    },
+    {
+      "T": 11.4,
+      "rate": 0.06757310563679071
+    },
+    {
+      "T": 11.5,
+      "rate": 0.06729795192696045
+    },
+    {
+      "T": 11.6,
+      "rate": 0.06701528892723038
+    },
+    {
+      "T": 11.7,
+      "rate": 0.06672583259184553
+    },
+    {
+      "T": 11.8,
+      "rate": 0.06643031988125891
+    },
+    {
+      "T": 11.9,
+      "rate": 0.06612950895207544
+    },
+    {
+      "T": 12,
+      "rate": 0.06582417934444848
+    },
+    {
+      "T": 12.1,
+      "rate": 0.06551513216614124
+    },
+    {
+      "T": 12.2,
+      "rate": 0.06520319027237484
+    },
+    {
+      "T": 12.3,
+      "rate": 0.06488919844048079
+    },
+    {
+      "T": 12.4,
+      "rate": 0.06457402353825781
+    },
+    {
+      "T": 12.5,
+      "rate": 0.0642585546847941
+    },
+    {
+      "T": 12.6,
+      "rate": 0.06394370340235923
+    },
+    {
+      "T": 12.7,
+      "rate": 0.06363040375778292
+    },
+    {
+      "T": 12.8,
+      "rate": 0.06331961249152229
+    },
+    {
+      "T": 12.9,
+      "rate": 0.0630123091323635
+    },
+    {
+      "T": 13,
+      "rate": 0.06270949609540095
+    },
+    {
+      "T": 13.1,
+      "rate": 0.06241219876057693
+    },
+    {
+      "T": 13.2,
+      "rate": 0.06212146552863099
+    },
+    {
+      "T": 13.3,
+      "rate": 0.06183836785078464
+    },
+    {
+      "T": 13.4,
+      "rate": 0.06156400022784792
+    },
+    {
+      "T": 13.5,
+      "rate": 0.06129948017364996
+    },
+    {
+      "T": 13.6,
+      "rate": 0.061045948136721394
+    },
+    {
+      "T": 13.7,
+      "rate": 0.060804567372938906
+    },
+    {
+      "T": 13.8,
+      "rate": 0.060576523760300184
+    },
+    {
+      "T": 13.9,
+      "rate": 0.06036302554502896
+    },
+    {
+      "T": 14,
+      "rate": 0.06016530300566083
+    },
+    {
+      "T": 14.1,
+      "rate": 0.05998460801842448
+    },
+    {
+      "T": 14.2,
+      "rate": 0.05982221350279975
+    },
+    {
+      "T": 14.3,
+      "rate": 0.0596794127201609
+    },
+    {
+      "T": 14.4,
+      "rate": 0.05955751839022548
+    },
+    {
+      "T": 14.5,
+      "rate": 0.05945786157860869
+    },
+    {
+      "T": 14.6,
+      "rate": 0.0593817902925242
+    },
+    {
+      "T": 14.7,
+      "rate": 0.059330667698013546
+    },
+    {
+      "T": 14.8,
+      "rate": 0.05930586983677902
+    },
+    {
+      "T": 14.9,
+      "rate": 0.05930878266649946
+    },
+    {
+      "T": 15,
+      "rate": 0.059340798162574135
+    },
+    {
+      "T": 15.1,
+      "rate": 0.05940330907777418
+    },
+    {
+      "T": 15.2,
+      "rate": 0.059497701712922506
+    },
+    {
+      "T": 15.3,
+      "rate": 0.05962534561051669
+    },
+    {
+      "T": 15.4,
+      "rate": 0.05978757823055156
+    },
+    {
+      "T": 15.5,
+      "rate": 0.05998568088319926
+    },
+    {
+      "T": 15.6,
+      "rate": 0.06022083805259569
+    },
+    {
+      "T": 15.7,
+      "rate": 0.06049406120012559
+    },
+    {
+      "T": 15.8,
+      "rate": 0.060806021988765155
+    },
+    {
+      "T": 15.9,
+      "rate": 0.06115657284135216
+    },
+    {
+      "T": 16,
+      "rate": 0.06154155167481143
+    }
+  ],
+  "largestTemperatureDrop": {
+    "drop": 0.011268652217562791,
+    "from": {
+      "T": 9.4,
+      "rate": 0.07057452205434181
+    },
+    "to": {
+      "T": 14.8,
+      "rate": 0.05930586983677902
+    }
+  },
+  "exactBoundaryRoot": {
+    "ok": true,
+    "H": null,
+    "motivo": "I(40) = 1.000000 ≥ 1: la maturazione è già completa al minimo del dominio, la radice starebbe sotto 40 %",
+    "indiceMinimo": 1,
+    "indiceMassimo": 1.5443960253773017,
+    "indiceRadice": null,
+    "monotona": true,
+    "saltoMinimo": 0.026196789932255937,
+    "iterazioni": 0,
+    "dominio": {
+      "min": 40,
+      "max": 60
+    },
+    "avvisi": []
+  },
+  "apiInvalid": [
+    {
+      "name": "missing-phases",
+      "thrown": "TypeError: Cannot read properties of undefined (reading 'entries')"
+    },
+    {
+      "name": "missing-mass",
+      "thrown": "TypeError: Cannot read properties of undefined (reading 'tipo')"
+    },
+    {
+      "name": "zero-time",
+      "result": {
+        "ok": true,
+        "H": 55,
+        "indice": 0,
+        "oreTotali": 0,
+        "massaG": 1560,
+        "costanteTempoOre": 3.622489211911694,
+        "temperaturaFinale": 25,
+        "temperaturaMinima": 25,
+        "temperaturaMassima": 25,
+        "passi": 0,
+        "fasi": [
+          {
+            "nome": "Ambiente",
+            "ore": 0,
+            "ambiente": 18,
+            "inFrigo": false,
+            "temperaturaIngresso": 25,
+            "temperaturaUscita": 25,
+            "indice": 0,
+            "passi": 0,
+            "tauOre": 3.622489211911694,
+            "massaG": 1560
+          }
+        ],
+        "avvisi": [],
+        "opzioni": {
+          "inerzia": false,
+          "passoMaxOre": 0.016666666666666666,
+          "raccordo": "nessuno",
+          "correzioneContinua": false,
+          "moltiplicatoreTau": 1
+        }
+      }
+    }
+  ]
+}
