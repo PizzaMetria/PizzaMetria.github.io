@@ -50,6 +50,10 @@ export function creaNomeFile(
     return `${base}-${numeroCompatto(pezzi, 0)}-${unita}-${peso}g-${giorno}.${estensione}`;
   }
 
+  const unica = risultato.teglieMultiple?.length === 1 ? risultato.teglieMultiple[0] : undefined;
+  if (unica?.forma === 'tonda') return `${base}-${unica.quantita}-${unica.quantita === 1 ? 'teglia' : 'teglie'}-diametro-${numeroCompatto(unica.diametro,2)}-${giorno}.${estensione}`;
+  if(risultato.teglieMultiple?.length)return `${base}-${risultato.teglie!.numeroTeglie}-teglie-miste-${giorno}.${estensione}`;
+
   if (risultato.modalita === 'teglie' && risultato.teglie) {
     const numero = numeroCompatto(risultato.teglie.numeroTeglie, 0);
     const latoA = numeroCompatto(risultato.teglie.latoA, 2);

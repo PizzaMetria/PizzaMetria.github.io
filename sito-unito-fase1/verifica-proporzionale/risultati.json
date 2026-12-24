@@ -1,0 +1,38 @@
+{
+  "model": {
+    "versione": "proporzionale-senza-inerzia-v1-2026-11-29",
+    "idratazioneMin": 40,
+    "idratazioneMax": 60,
+    "temperaturaMin": 2,
+    "temperaturaMax": 27,
+    "massimoOre": 96,
+    "kFreddo": 2.8663968502946555
+  },
+  "rows": [
+    {
+      "name": "frigo24",
+      "indiceMinimo": 0.7195712145344761,
+      "indiceMassimo": 1.0877849137266065,
+      "H": 54.99999999999999,
+      "motivo": "",
+      "display": 55
+    },
+    {
+      "name": "ambiente18",
+      "indiceMinimo": 0.8822884635682791,
+      "indiceMassimo": 1.3626027963710965,
+      "H": 44.737105462066424,
+      "motivo": "",
+      "display": 45
+    },
+    {
+      "name": "misto13+11",
+      "indiceMinimo": 0.8456828508036149,
+      "indiceMassimo": 1.2910411064090201,
+      "H": 46.68056557886643,
+      "motivo": "",
+      "display": 47
+    }
+  ],
+  "meaning": "Regressioni numeriche, non misura di accuratezza fisica. Nessuna ricalibrazione da ricette."
+}

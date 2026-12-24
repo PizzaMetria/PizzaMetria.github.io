@@ -1,3 +1,6 @@
+import { formattaDataOra } from '../vecchio/lib/formato';
+import {testoNumeroMisure,vociTeglie} from '../lib/teglie';
+import { dosiFarine } from '../lib/blend-farine';
 /*
  * IL FOGLIO DEL CALCOLATORE DIRETTO
  * ---------------------------------
@@ -51,6 +54,8 @@ export interface IngressiFoglioDiretto {
   risultato: RisultatoCalcolo;
   /** Nome dell'impasto scelto. */
   nome: string;
+  descrizione?: string;
+  generatoIl?: Date;
   /** Panetti oppure teglie. */
   tonda: boolean;
   misuraTeglia?: string;
@@ -69,7 +74,7 @@ export function foglioDiretto(ingressi: IngressiFoglioDiretto): DatiFoglio {
   const percentoSuFarina = (valore: number): number => (r.farinaG > 0 ? (valore / r.farinaG) * 100 : 0);
 
   const dosi: VoceDose[] = [
-    { nome: 'Farina', tipo: 'farina', grammi: r.farinaG, percentuale: 100 },
+    ...dosiFarine(r.farine,r.farinaG).map(f=>({nome:f.nome,tipo:'farina' as const,grammi:f.grammi,percentuale:f.quota})),
     {
       nome: 'Acqua', tipo: 'acqua', grammi: r.acquaG, percentuale: idrNum,
       nota: notaTemperaturaAcqua(r.temperaturaAcqua),
@@ -101,20 +106,24 @@ export function foglioDiretto(ingressi: IngressiFoglioDiretto): DatiFoglio {
 
   const formato = ingressi.tonda
     ? `${r.numeroPezzi} panetti da ${grammi(r.pesoPerPezzoG)} g`
-    : `${r.numeroPezzi} ${r.numeroPezzi === 1 ? 'teglia' : 'teglie'}` +
+    : r.ripartizioneTeglie && r.ripartizioneTeglie.length>1 ? `${r.numeroPezzi} teglie · ${testoNumeroMisure(r.ripartizioneTeglie)}` : `${r.numeroPezzi} ${r.numeroPezzi === 1 ? 'teglia' : 'teglie'}` +
       (ingressi.misuraTeglia
         ? ` ${ingressi.misuraTeglia} · ${grammi(r.pesoPerPezzoG)} g di impasto${r.numeroPezzi === 1 ? '' : ' per teglia'}`
         : ` da ${grammi(r.pesoPerPezzoG)} g`);
 
   return {
     titolo: ingressi.nome,
+    generatoIl: `Generata il ${formattaDataOra(ingressi.generatoIl ?? new Date())}`,
+    formati: r.ripartizioneTeglie && r.ripartizioneTeglie.length>1 ? {titolo:'Divisione per teglia',voci:vociTeglie(r.ripartizioneTeglie)} : undefined,
     sottotitolo:
       `${formatta(idrNum, 0)}% di idratazione · ${formato}` +
       (r.residuoG !== null && r.residuoG > 0 ? ` · avanzano ${grammi(r.residuoG)} g` : ''),
     intestazionePdf: {
+      descrizione: ingressi.descrizione,
       resa: formato + (r.residuoG !== null && r.residuoG > 0 ? ` · avanzano ${grammi(r.residuoG)} g` : ''),
     },
     tipoLievito: NOMI_LIEVITO[tipoLievito],
+    tipoImpastoPdf: 'Diretto',
     lievitoG: r.lievitoG,
     lievitoNota: `${formatta(r.percentualeLievito, 2)}% sulla farina · ${formatta(
       r.lievitoPerKgFarina,

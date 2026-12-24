@@ -1,3 +1,11 @@
+import { ERRORE_PESO_TEGLIE } from '../../lib/teglie';
+import { FOCACCIA_TEGLIA, righeFocacciaAggiuntive } from '../lib/misure-focaccia';
+import { MAX_TEGLIE } from '../../lib/teglie';
+import type { MisuraFocaccia } from '../types';
+import {ElencoTeglie} from '../../components/ElencoTeglie';
+import {righeTeglieStoriche,type RigaTeglia} from '../../lib/teglie';
+import { leggiBlend } from '../../lib/blend-farine';
+import { BlendFarine } from '../../components/BlendFarine';
 import { OrarioBiga } from './OrarioBiga';
 import { testoDurata } from '../lib/durate';
 import { formattaNumero } from '../lib/formato';
@@ -47,6 +55,8 @@ interface Props {
     valore: OpzioniRicetta[K],
   ) => void;
   onCambiaCampo: CambiaCampo;
+  onCambiaMisureFocaccia?: (righe: MisuraFocaccia[]) => void;
+  onCambiaTeglie?: (righe:RigaTeglia[])=>void;
   onCambiaParametro: (chiave: ChiaveParametro, valore: number) => void;
   onRipristinaParametri: () => void;
   onCalcola: () => void;
@@ -70,7 +80,7 @@ const TESTI_MODALITA: Record<ModalitaCalcolo, string> = {
   farina:
     'Parti dalla farina che hai. Se vuoi, indica anche una resa per ottenere panetti o una stima delle teglie.',
   teglie:
-    'Inserisci le dimensioni della teglia e quante ne vuoi preparare: le dosi mantengono la stessa quantità di impasto per superficie.',
+    'Aggiungi le misure e la quantità di teglie che vuoi preparare: le dosi mantengono la stessa quantità di impasto per superficie.',
   prodotti:
     'Combina i formati che ti servono: indica quanti pezzi e il peso di ciascuno. La quantità zero esclude il formato, e l’impasto resta uno solo.',
 };
@@ -87,6 +97,8 @@ export function FormCalcolo({
   onCambiaModalita,
   onCambiaOpzione,
   onCambiaCampo,
+  onCambiaTeglie,
+  onCambiaMisureFocaccia,
   onCambiaParametro,
   onRipristinaParametri,
   onCalcola,
@@ -106,18 +118,27 @@ export function FormCalcolo({
 
   const erroriPrecedenti = useRef<ErroriCampi>({});
   useEffect(() => {
+    if (!mostraDosi) {
+      erroriPrecedenti.current = {};
+      return;
+    }
     const precedenti = erroriPrecedenti.current;
     erroriPrecedenti.current = errori;
-    if (!mostraDosi) return;
     const chiave = Object.keys(errori).find((nome) =>
-      /^(?:farinaKg|prodotti|prodotto-.+-dim-[ab])$/.test(nome) && !precedenti[nome as keyof ErroriCampi],
+      /^(?:farinaKg|teglieMultiple|prodotti|prodotto-focacce-teglia-extra-\d+|prodotto-.+)$/.test(nome) && !precedenti[nome as keyof ErroriCampi],
     );
     if (!chiave) return;
-    const formato = /^prodotto-(.+)-dim-[ab]$/.exec(chiave)?.[1];
+    const extra = /^prodotto-focacce-teglia-extra-\d+$/.test(chiave);
+    const formato = extra ? FOCACCIA_TEGLIA : /^prodotto-(.+?)(?:-dim-[ab])?$/.exec(chiave)?.[1];
     if (formato) setApertoProdotto(formato);
     const campo = { farinaKg: 'farina-totale', prodotti: 'errore-formati' } as Record<string, string>;
     const frame = requestAnimationFrame(() => {
-      document.getElementById(campo[chiave] ?? chiave)?.focus();
+      if (chiave === 'teglieMultiple') {
+        const area = document.getElementById('formato-teglie');
+        (area?.querySelector<HTMLElement>('[aria-invalid="true"], [data-errore-teglie]') ?? area)?.focus();
+      } else {
+        document.getElementById(extra ? `${chiave}-dimA` : campo[chiave] ?? (formato && !/-dim-[ab]$/.test(chiave) ? `${chiave}-errore` : chiave))?.focus();
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [errori, mostraDosi]);
@@ -188,23 +209,23 @@ export function FormCalcolo({
   });
 
   /** Subtotale e totale del calcolatore misto, solo con numeri validi. */
+  const extraFocacce = righeFocacciaAggiuntive(ricetta,valori.prodotti);
   const righeProdotti = (ricetta.prodotti ?? []).map((prodotto) => {
     const riga = valori.prodotti?.[prodotto.id];
     const quantita = leggiIntero(riga?.quantita ?? '') ?? 0;
     const peso = leggiNumeroDecimale(riga?.peso ?? String(prodotto.pesoBaseG)) ?? 0;
     const valida = Number.isFinite(quantita) && Number.isFinite(peso);
-    const subtotale = valida ? Math.max(0, quantita) * Math.max(0, peso) : 0;
-    return { prodotto, riga, subtotale, peso, quantita };
+    const extra = prodotto.id === FOCACCIA_TEGLIA ? extraFocacce : [];
+    const quantitaExtra = extra.reduce((s,r)=>s+Math.max(0,leggiIntero(r.quantita) ?? 0),0);
+    const subtotaleExtra = extra.reduce((s,r)=>s+Math.max(0,leggiIntero(r.quantita) ?? 0)*(leggiNumeroDecimale(r.peso) ?? 0),0);
+    const subtotale = (valida ? Math.max(0, quantita) * Math.max(0, peso) : 0) + subtotaleExtra;
+    return { prodotto, riga, subtotale, peso, quantita, quantitaTotale:quantita+quantitaExtra };
+
   });
   const pesoComplessivo = righeProdotti.reduce(
     (totale, riga) => totale + riga.subtotale,
     0,
   );
-
-  function impostaTeglia(latoA: string, latoB: string) {
-    onCambiaCampo('teglie', 'latoA', latoA);
-    onCambiaCampo('teglie', 'latoB', latoB);
-  }
 
   const bigaNonValida = pianoBiga !== null && (oreDagliOrari === null || (pianoBiga.stato !== 'ok' || (misto && !stimaMista?.piano)));
 
@@ -381,6 +402,7 @@ export function FormCalcolo({
               incremento={1}
               minimo={LIMITI.temperaturaBiga.min}
               massimo={LIMITI.temperaturaBiga.max}
+              hint={`Da ${LIMITI.temperaturaBiga.min} a ${LIMITI.temperaturaBiga.max} °C`}
               decimali={1}
             />
             <CampoNumero
@@ -400,10 +422,16 @@ export function FormCalcolo({
               incremento={1}
               minimo={LIMITI.frigoBiga.min}
               massimo={LIMITI.frigoBiga.max}
+              hint={`Da ${LIMITI.frigoBiga.min} a ${LIMITI.frigoBiga.max} °C`}
               decimali={0}
             />
           </div>
 
+          <BlendFarine titolo="Farine della biga" value={richiestaBiga.mixFarine} onChange={mixFarine=>cambiaBiga({mixFarine})}
+            descrizione="Scegli una farina sola oppure un mix per la biga. Nome e W sono facoltativi."/>
+          {!senzaFarinaRinfresco ? <BlendFarine titolo="Farine del rinfresco" value={richiestaBiga.mixFarineRinfresco}
+            onChange={mixFarineRinfresco=>cambiaBiga({mixFarineRinfresco})}
+            descrizione="Parti da una sola farina, indipendente dalla biga. Puoi scegliere un mix diverso: queste farine si usano anche nell’autolisi, se attiva."/> : null}
           <SceltaFrigoBiga
             piano={pianoBiga}
             dateValide={oreDagliOrari !== null}
@@ -474,6 +502,10 @@ export function FormCalcolo({
     </div>
   ) : null;
 
+  const mixNonValido = Boolean(richiestaBiga && (
+    (richiestaBiga.mixFarine && !leggiBlend(richiestaBiga.mixFarine).valido) ||
+    (!senzaFarinaRinfresco && richiestaBiga.mixFarineRinfresco && !leggiBlend(richiestaBiga.mixFarineRinfresco).valido)
+  ));
   const farinaKg = leggiNumeroDecimale(valori.farina.farinaKg);
   const bilancio = mostraDosi && modalita === 'farina' && ricetta.prodotti &&
     farinaKg !== null && farinaKg > 0 && farinaKg <= LIMITI.maxFarinaKg
@@ -504,10 +536,10 @@ export function FormCalcolo({
         </p>
       ) : null}
 
-      {righeProdotti.map(({ prodotto, riga, subtotale, peso, quantita }) => {
+      {righeProdotti.map(({ prodotto, riga, subtotale, peso, quantita, quantitaTotale }) => {
         const dimensione = prodotto.dimensione;
         const aggiungibili = bilancio && peso > 0
-          ? Math.max(0, Math.min(LIMITI.maxPezzi - quantita, Math.floor((differenzaG + 1e-7) / peso)))
+          ? Math.max(0, Math.min((prodotto.id === FOCACCIA_TEGLIA ? MAX_TEGLIE : LIMITI.maxPezzi) - quantitaTotale, Math.floor((differenzaG + 1e-7) / peso)))
           : null;
         const dimensioneScelta = dimensione
           ? dimensione.tipo === 'stampo'
@@ -547,7 +579,7 @@ export function FormCalcolo({
               <span className="flex shrink-0 items-center gap-2">
                 <span className="text-right text-[11px] leading-tight text-inchiostro-tenue tabular-nums">
                   <span className="block font-semibold text-inchiostro">
-                    {quantita} pz.
+                    {quantitaTotale} pz.
                   </span>
                   {formattatoreGrammi.format(subtotale)} g
                   {aggiungibili !== null ? (
@@ -695,8 +727,38 @@ export function FormCalcolo({
               </div>
             ) : null}
 
+            {prodotto.id === FOCACCIA_TEGLIA && dimensione && onCambiaMisureFocaccia ? (
+              <div className="mt-4 space-y-3">
+                {extraFocacce.map((extra,i)=>{
+                  const modifica=(campo:keyof MisuraFocaccia,valore:string)=>onCambiaMisureFocaccia(
+                    (riga?.altreMisure ?? []).map((r,j)=>i===j?{...r,[campo]:valore}:r),
+                  );
+                  return <fieldset key={extra.id} className="space-y-3 rounded-xl border border-bordo/60 bg-carta/60 p-3">
+                    <legend className="px-1 text-sm font-semibold">Misura {i+2}</legend>
+                    {(['quantita','dimA','dimB'] as const).map((campo,j)=><CampoNumero
+                      key={campo} id={`prodotto-${extra.id}-${campo}`}
+                      label={['Pezzi','Lato A','Lato B'][j]} unit={j===0?undefined:'cm'}
+                      value={extra[campo]} onChange={v=>modifica(campo,v)} inputMode={j===0?'numeric':'decimal'}
+                      incremento={1} minimo={j===0?0:dimensione.min} massimo={j===0?MAX_TEGLIE:dimensione.max}
+                      decimali={j===0?0:1}/>)}
+                    {errori[`prodotto-${extra.id}`] ? <p role="alert" className="text-sm text-errore">{errori[`prodotto-${extra.id}`]}</p> : null}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm">{extra.peso ? `${extra.peso} g per focaccia` : 'Controlla le dimensioni della teglia.'}</span>
+                      <button type="button" className="rounded-lg border border-bordo px-3 py-2 text-sm text-errore"
+                        aria-label={`Elimina misura ${i+2}`} onClick={()=>onCambiaMisureFocaccia((riga?.altreMisure ?? []).filter((_,j)=>i!==j))}>Elimina</button>
+                    </div>
+                  </fieldset>;
+                })}
+                <button type="button" className="rounded-lg border border-bordo bg-carta px-3 py-2 text-sm font-semibold"
+                  disabled={extraFocacce.length >= MAX_TEGLIE || quantitaTotale >= MAX_TEGLIE}
+                  onClick={()=>onCambiaMisureFocaccia([...(riga?.altreMisure ?? []),{quantita:'1',dimA:'40',dimB:'35'}])}>
+                  Aggiungi un’altra misura
+                </button>
+              </div>
+            ) : null}
+
             {errori[`prodotto-${prodotto.id}`] ? (
-              <p role="alert" className="mt-2 text-xs font-medium text-errore">
+              <p id={`prodotto-${prodotto.id}-errore`} tabIndex={-1} role="alert" className="mt-2 text-xs font-medium text-errore">
                 {errori[`prodotto-${prodotto.id}`]}
               </p>
             ) : null}
@@ -799,81 +861,14 @@ export function FormCalcolo({
       ) : null}
 
       {mostraDosi && modalita === 'teglie' ? (
-        <div className="mt-4 grid gap-4">
-          <div className="grid gap-3 min-[380px]:grid-cols-2">
-            <CampoNumero
-              id="teglia-lato-a"
-              label="Lato A"
-              unit="cm"
-              value={valori.teglie.latoA}
-              onChange={(valore) =>
-                onCambiaCampo('teglie', 'latoA', valore)
-              }
-              inputMode="decimal"
-              error={errori.latoA}
-              incremento={1}
-              minimo={1}
-              massimo={LIMITI.maxLatoTegliaCm}
-              decimali={1}
-            />
-            <CampoNumero
-              id="teglia-lato-b"
-              label="Lato B"
-              unit="cm"
-              value={valori.teglie.latoB}
-              onChange={(valore) =>
-                onCambiaCampo('teglie', 'latoB', valore)
-              }
-              inputMode="decimal"
-              error={errori.latoB}
-              incremento={1}
-              minimo={1}
-              massimo={LIMITI.maxLatoTegliaCm}
-              decimali={1}
-            />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-inchiostro-tenue">
-              Scorciatoie di dimensione, se ti servono:
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => impostaTeglia('30', '40')}
-                className="min-h-9 rounded-lg border border-bordo bg-crema-scuro px-3 py-1.5 text-xs font-semibold text-inchiostro transition-colors hover:border-terracotta/50 hover:bg-terracotta/10 hover:text-oro-chiaro"
-              >
-                30 × 40 cm
-              </button>
-              <button
-                type="button"
-                onClick={() => impostaTeglia('40', '60')}
-                className="min-h-9 rounded-lg border border-bordo bg-crema-scuro px-3 py-1.5 text-xs font-semibold text-inchiostro transition-colors hover:border-terracotta/50 hover:bg-terracotta/10 hover:text-oro-chiaro"
-              >
-                40 × 60 cm
-              </button>
-            </div>
-          </div>
-
-          <CampoNumero
-            id="numero-teglie"
-            label="Numero di teglie"
-            value={valori.teglie.numeroTeglie}
-            onChange={(valore) =>
-              onCambiaCampo('teglie', 'numeroTeglie', valore)
-            }
-            inputMode="numeric"
-            hint="Un numero intero, ad esempio 2."
-            error={errori.numeroTeglie}
-            incremento={1}
-            minimo={1}
-            massimo={LIMITI.maxTeglie}
-            decimali={0}
-          />
+        <div id="formato-teglie" tabIndex={-1} className="mt-4"><ElencoTeglie value={righeTeglieStoriche(valori.teglie)} onChange={righe=>onCambiaTeglie?.(righe)} forme={ricetta.tegliaTonda}/>
+          {errori.teglieMultiple === ERRORE_PESO_TEGLIE ? (
+            <p role="alert" tabIndex={-1} data-errore-teglie className="mt-2 text-sm text-errore">{errori.teglieMultiple}</p>
+          ) : null}
         </div>
       ) : null}
 
-      {mostraDosi && modalita === 'prodotti' ? sceltaProdotti : null}
+      {mostraDosi && modalita === 'prodotti' && ricetta.prodotti ? sceltaProdotti : null}
 
       {mostraDosi && modalita === 'farina' ? (
         <div className="mt-4 grid gap-4">
@@ -902,11 +897,37 @@ export function FormCalcolo({
                 </span>
               </p>
               <p className="mt-1 text-xs leading-relaxed text-inchiostro-tenue">
-                Indica i due lati di una teglia per sapere quante ne ottieni e
-                quanto impasto avanza. Puoi anche lasciare entrambi i campi
-                vuoti.
+                Indica la misura per sapere quante teglie ottieni e quanto impasto avanza.
+                Lascia vuoti i campi se non ti serve la stima.
               </p>
-              <div className="mt-2.5 grid gap-3 min-[380px]:grid-cols-2">
+              {ricetta.tegliaTonda ? (
+                <fieldset className="mt-2">
+                  <legend className="text-sm font-semibold">Forma della teglia</legend>
+                  <div className="flex flex-wrap gap-3">
+                    {(['rettangolare', 'tonda'] as const).map(forma => (
+                      <label key={forma} className="flex items-center gap-1">
+                        <input type="radio" name="forma-stima-teglia" checked={(valori.farina.formaStima ?? 'rettangolare') === forma}
+                          onChange={() => onCambiaCampo('farina', 'formaStima', forma)} />
+                        {forma === 'tonda' ? 'Tonda' : 'Rettangolare'}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+              {ricetta.tegliaTonda && valori.farina.formaStima === 'tonda' ? (
+                <div className="mt-2.5">
+                  <CampoNumero id="stima-diametro" label="Diametro del fondo" unit="cm" optional
+                    value={valori.farina.diametroStima ?? ''} error={errori.latoA}
+                    onChange={valore => onCambiaCampo('farina', 'diametroStima', valore)}
+                    inputMode="decimal" incremento={1} minimo={12} massimo={80} decimali={1} />
+                  <div className="mt-2 flex gap-2">
+                    {['21,5', '26'].map(d => (
+                      <button key={d} type="button" className="rounded-lg border border-bordo px-3 py-1 text-sm"
+                        onClick={() => onCambiaCampo('farina', 'diametroStima', d)}>Ø {d} cm</button>
+                    ))}
+                  </div>
+                </div>
+              ) : <div className="mt-2.5 grid gap-3 min-[380px]:grid-cols-2">
                 <CampoNumero
                   id="stima-lato-a"
                   label="Lato A"
@@ -939,7 +960,7 @@ export function FormCalcolo({
                   massimo={LIMITI.maxLatoTegliaCm}
                   decimali={1}
                 />
-              </div>
+              </div>}
             </div>
           ) : (
             <CampoNumero
@@ -995,11 +1016,11 @@ export function FormCalcolo({
 
       {sezione === 'tutto' ? (
         <div className="mt-5 flex justify-end">
-          <PulsantePasso etichetta="Risultato" form="calcolatore" disabilitato={bigaNonValida} />
+          <PulsantePasso etichetta="Risultato" form="calcolatore" disabilitato={bigaNonValida || mixNonValido} />
         </div>
       ) : null}
     </form>
-    {navigazioneRisultato?.(bigaNonValida)}
+    {navigazioneRisultato?.(bigaNonValida || mixNonValido)}
     </>
   );
 }

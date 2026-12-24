@@ -257,7 +257,7 @@ describe('procedimento del Trancio Milanese', () => {
 
     const appretto = passi.find((passo) => passo.titolo === 'Appretto e condimento');
     expect(appretto?.paragrafi).toEqual([
-      'Dopo la stesura, lascia lievitare l’impasto in teglia al caldo per circa 1 ora e mezza – 2 ore, coprendolo adeguatamente (ad esempio con un’altra teglia capovolta o un ulteriore velo d’olio in superficie) per evitare che si secchi. Successivamente, distribuisci la salsa e lascia riposare l’impasto per almeno altri 30 minuti. Nel frattempo, procedi con il preriscaldamento del forno.',
+      'Dopo la stesura, lascia lievitare in teglia al caldo per circa 1 ora e mezza – 2 ore. Per evitare che l’impasto si secchi, coprilo con una teglia capovolta o ungilo in superficie. Distribuisci la salsa e lascia riposare per almeno altri 30 minuti. Nel frattempo, preriscalda il forno.',
     ]);
 
     const cottura = paragrafi('Cottura nel forno F1 P134H');
@@ -404,9 +404,9 @@ describe('procedimento della pizza in teglia con biga', () => {
     );
 
     expect(testo).toContain(
-      'La temperatura della biga a fine impasto deve essere di circa 25 °C',
+      'circa 25 °C a fine impasto',
     );
-    expect(testo).toContain('matura 24 h a 4 °C');
+    expect(testo).toContain('maturare 24 h a 4 °C');
     expect(testo).not.toContain('20 minuti a temperatura ambiente');
   });
 
@@ -502,11 +502,11 @@ describe('correzioni della versione 5.2', () => {
     for (const chiave of ['farina-biga', 'acqua-biga', 'lievito'] as const) {
       const tipo = chiave === 'acqua-biga' ? 'acqua' : chiave === 'lievito' ? 'lievito' : 'farina';
       expect(testo).toContain(
-        `da ${formattaGrammiIngrediente(grammiDi(risultato, chiave), tipo)}`,
+        formattaGrammiIngrediente(grammiDi(risultato, chiave), tipo),
       );
     }
-    expect(testo).toContain('Il composto deve risultare grezzo ma uniforme');
-    expect(testo).toContain('matura 24 h a 4 °C');
+    expect(testo).toContain('composto grezzo ma uniforme');
+    expect(testo).toContain('maturare 24 h a 4 °C');
   });
 
   it('mostra un solo punto per il rinfresco e cita l’autolisi solo se attiva', () => {
@@ -521,9 +521,9 @@ describe('correzioni della versione 5.2', () => {
 
     expect(testoProcedimento(conAutolisi)).toContain('tutta l’autolisi');
     expect(testoProcedimento(senzaAutolisi)).not.toContain('autolisi');
-    expect(testoProcedimento(senzaAutolisi)).toContain('circa 15 minuti come riferimento');
+    expect(testoProcedimento(senzaAutolisi)).toContain('circa 15 minuti');
     expect(testoProcedimento(senzaAutolisi)).toContain(
-      'l’acqua indicata è già compresa nell’acqua totale',
+      '21 °C a fine impasto',
     );
   });
 

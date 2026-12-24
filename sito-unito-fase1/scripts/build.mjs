@@ -13,4 +13,5 @@ if (target === 'pubblico') esegui('scripts/accesso.mjs', ['--verifica']);
 esegui('node_modules/typescript/bin/tsc', ['--noEmit']);
 esegui('node_modules/vite/bin/vite.js', ['build', ...(target === 'prova' ? ['--mode', 'prova'] : [])]);
 esegui(target === 'prova' ? 'scripts/prova-misto.mjs' : 'scripts/accesso.mjs', []);
+esegui('scripts/verifica-edizione.mjs', target === 'prova' ? ['--prova'] : []);
 esegui('scripts/precache.mjs', target === 'prova' ? ['--prova'] : []);

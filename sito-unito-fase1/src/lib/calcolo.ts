@@ -1,3 +1,4 @@
+import {controllaTeglie,areaTegliaScelta,MAX_IMPASTO_TEGLIE_G,ERRORE_PESO_TEGLIE} from './teglie';
 import {
   FATTORI_LIEVITO,
   LIMITI_LIEVITO,
@@ -9,6 +10,7 @@ import {
   percentualeLievitoFresco,
 } from './fermentazione';
 import { profiloTermico } from './inerzia';
+import { resaImpasto } from './perdita-impasto';
 import { calcolaMiniRicetta } from './miniricette';
 import { LIMITI_LIEVITO_VECCHIO, percentualeLievitoVecchio, profiloVecchio } from './vecchio';
 import type { FormaMassa } from './inerzia';
@@ -516,7 +518,7 @@ export function passiTempo(
   passi.push({
     quando: new Date(corrente),
     titolo: 'Impasto pronto',
-    nota: tonda ? 'Panetti in appretto.' : 'Teglia lievitata.',
+    nota: tonda ? 'Panetti in appretto.' : 'Impasto lievitato.',
   });
 
   return passi;
@@ -547,9 +549,21 @@ export function calcola(
   let pesoObiettivoG = 0;
 
   if (input.tipo === 'teglia') {
-    area = areaTeglia(input.formaTeglia, input.latoA, input.latoB, input.diametro);
-    pesoObiettivoG = area * input.numeroTeglie * input.grammiPerCm2;
-    numeroPezzi = input.numeroTeglie;
+    const errore = controllaTeglie(input.teglieMultiple ?? [{
+      forma:input.formaTeglia,latoA:input.latoA,latoB:input.latoB,diametro:input.diametro,quantita:input.numeroTeglie,
+    }]);
+    if (errore) throw new RangeError(errore);
+    if(input.teglieMultiple){
+      numeroPezzi=input.teglieMultiple.reduce((s,t)=>s+t.quantita,0);
+      const totale=input.teglieMultiple.reduce((s,t)=>s+areaTegliaScelta(t)*t.quantita,0);
+      area=totale/numeroPezzi;
+      pesoObiettivoG=totale*input.grammiPerCm2;
+    }else{
+      area = areaTeglia(input.formaTeglia, input.latoA, input.latoB, input.diametro);
+      pesoObiettivoG = area * input.numeroTeglie * input.grammiPerCm2;
+      numeroPezzi = input.numeroTeglie;
+    }
+    if(pesoObiettivoG>MAX_IMPASTO_TEGLIE_G)throw new RangeError(ERRORE_PESO_TEGLIE);
   } else if (input.modalita === 'farina') {
     pesoObiettivoG = (input.farinaG ?? 0) * denominatore;
   } else {
@@ -560,9 +574,11 @@ export function calcola(
   // La farina si ricava dal peso obiettivo quando la dose di lievito è nota
   // (il lievito fa parte dell'impasto e va nel denominatore, vedi sotto); qui
   // si prepara solo la stima che serve ai motori, che non dipendono dal peso.
+  const resa = resaImpasto(input.perditaImpasto);
   const farinaFissata =
     input.tipo !== 'teglia' && input.modalita === 'farina' ? (input.farinaG ?? 0) : null;
-  const farinaStima = farinaFissata ?? pesoObiettivoG / denominatore;
+  const pesoDaImpastareG = farinaFissata === null ? pesoObiettivoG / resa : pesoObiettivoG;
+  const farinaStima = farinaFissata ?? pesoDaImpastareG / denominatore;
 
   // Inerzia termica: l'impasto insegue la temperatura dell'ambiente invece di
   // saltarci sopra, quindi le ore equivalenti sono l'integrale del ritmo di
@@ -578,7 +594,7 @@ export function calcola(
 
   const profilo = profiloTermico(tempi, {
     pesoPezzoG,
-    pesoImpastoG: pesoObiettivoG,
+    pesoImpastoG: pesoDaImpastareG,
     formaInFrigo,
     formaInAppretto,
     temperaturaIniziale: input.temperaturaImpasto,
@@ -606,7 +622,7 @@ export function calcola(
     idro: input.idratazione,
     sale: input.sale,
     olio: input.olio,
-    massa: pesoObiettivoG,
+    massa: pesoDaImpastareG,
     farina: farinaStima,
     formato: input.tipo === 'teglia' ? 'teglia' : 'tonda',
   });
@@ -670,7 +686,7 @@ export function calcola(
   // l'arrotondamento resta solo nella formattazione.
   // Nel denominatore va la dose **scelta**: col secco è un terzo di quella del
   // fresco, e contare il fresco faceva chiudere la teglia a 658 g invece di 660.
-  const farinaG = farinaFissata ?? pesoObiettivoG / (denominatore + percentuale / 100);
+  const farinaG = farinaFissata ?? pesoDaImpastareG / (denominatore + percentuale / 100);
   const acquaG = (farinaG * input.idratazione) / 100;
   const saleG = (farinaG * input.sale) / 100;
   const olioG = (farinaG * input.olio) / 100;
@@ -686,8 +702,9 @@ export function calcola(
   let residuoG: number | null = null;
   if (input.tipo !== 'teglia' && input.modalita === 'farina') {
     const pesoPanetto = input.pesoPanettoG ?? 0;
-    numeroPezzi = pesoPanetto > 0 ? Math.floor(pesoFinaleG / pesoPanetto) : 0;
-    residuoG = pesoFinaleG - numeroPezzi * pesoPanetto;
+    const utileG = pesoFinaleG * resa;
+    numeroPezzi = pesoPanetto > 0 ? Math.floor(utileG / pesoPanetto) : 0;
+    residuoG = utileG - numeroPezzi * pesoPanetto;
   }
 
   // Due orologi: il W cresce con le ore equivalenti e anche con le ore reali
@@ -823,6 +840,7 @@ export function calcola(
   }
 
   return {
+    farine: input.farine.map(f=>({...f})),
     farinaG,
     acquaG,
     saleG,
@@ -831,7 +849,10 @@ export function calcola(
     lievitoG,
     lievitoFrescoG,
     pesoImpastoG: pesoFinaleG,
+    perditaG: pesoFinaleG * (1 - resa),
+    perditaPercentuale: (1 - resa) * 100,
     numeroPezzi,
+    ripartizioneTeglie: input.tipo === 'teglia' && input.teglieMultiple ? input.teglieMultiple.map(t=>({...t,pesoG:areaTegliaScelta(t)*input.grammiPerCm2})) : undefined,
     // Il pezzo è quello che si forma, non la media: con la farina che avanza,
     // dividere il totale per il numero di panetti gonfia ogni panetto del
     // residuo diviso a metà.

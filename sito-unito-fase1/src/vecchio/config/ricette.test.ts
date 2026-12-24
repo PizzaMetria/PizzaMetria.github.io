@@ -51,7 +51,7 @@ describe('tempi e temperature della pizza in teglia con biga', () => {
       'Prima cottura — forno F1 P134H, pietra refrattaria',
     );
     expect(cottura?.paragrafi).toEqual([
-      'Preriscaldamento: preriscalda il forno a 300 °C con entrambe le resistenze.',
+      'Preriscalda il forno a 300 °C con entrambe le resistenze.',
       'Prima fase: inforna la teglia con la resistenza superiore spenta e quella inferiore impostata a 270 °C. Cuoci per 5 minuti.',
       'Seconda fase: prosegui per altri 7 minuti, impostando la resistenza superiore a 250 °C per la pizza rossa oppure a 230 °C per la pizza bianca. Per quest’ultima, limita l’accensione della resistenza superiore a una sola volta.',
       'Sforna e fai raffreddare la base su una griglia.',
@@ -83,7 +83,7 @@ describe('descrizioni dei prodotti', () => {
       'Una base croccante e un interno leggero e arioso, con un’alveolatura aperta e irregolare.',
     );
     expect(RICETTA_CANOTTO.descrizione).toBe(
-      'Un cornicione alto, soffice e alveolato racchiude un centro sottile: una pizza che si riconosce dal suo bordo generoso.',
+      'Prepara la biga in anticipo per una pizza dal centro sottile e dal cornicione alto e soffice.',
     );
     expect(RICETTA_TRANCIO.descrizione).toBe(
       'Alto e morbido, con una mollica dall’alveolatura più fitta e uniforme e un fondo croccante dorato.',
@@ -98,7 +98,7 @@ describe('descrizioni dei prodotti', () => {
 
   it('non lascia nelle descrizioni i dati tecnici spostati nel riepilogo', () => {
     for (const ricetta of RICETTE) {
-      expect(ricetta.descrizione).not.toMatch(/%|idratazione|autolisi|biga|W \d/i);
+      expect(ricetta.descrizione).not.toMatch(/%|idratazione|autolisi|W \d/i);
     }
   });
 
@@ -187,11 +187,11 @@ describe('Tips & Tricks condivisi dalle ricette con biga', () => {
     );
   });
 
-  it('spiega la temperatura di chiusura con il prefermento freddo', () => {
+  it('spiega la temperatura di chiusura con il biga fredda', () => {
     const testo = RICETTA_TEGLIA_BIGA.tips.join(' ');
 
-    expect(testo).toContain('prefermento freddo');
-    expect(testo).toContain('acqua tiepida o calda nel rinfresco');
+    expect(testo).toContain('biga fredda');
+    expect(testo).toContain('acqua più tiepida nel rinfresco');
     expect(testo).toContain('22–23 °C');
     expect(testo).not.toContain('riparte con difficoltà');
   });
@@ -235,7 +235,7 @@ describe('correzioni della versione 5.4', () => {
     // compare la stessa descrizione completa.
     expect(RICETTA_TUTTOFARE.sottotitolo).toBeUndefined();
     expect(sottotitoloRicetta(RICETTA_TUTTOFARE)).toBe(
-      'Un unico impasto per focacce, pizzette, panini e bauletti. Scegli i formati, combina le quantità e calcola tutte le dosi in un’unica volta.',
+      'Panini, pizzette, focacce e bauletti con un solo impasto. Combina i formati che vuoi e calcola tutte le dosi insieme.',
     );
     expect(RICETTA_TUTTOFARE.farinaScheda).toBe('Farina forte W 280');
     expect(RICETTA_TUTTOFARE.notaScheda).toBe(
@@ -301,7 +301,7 @@ describe('testi aggiornati di biga e calcolatore', () => {
       .join(' ');
 
     expect(testo).not.toContain('la decide il motore con l’attesa scelta');
-    expect(testo).toContain('di idratazione)');
+    expect(testo).toMatch(/idratazione [\d,.]+ %/);
   });
 
   it('scrive W 280 senza simbolo di potenza', () => {

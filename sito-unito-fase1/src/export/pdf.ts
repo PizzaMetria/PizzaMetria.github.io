@@ -1,7 +1,8 @@
+import { impaginaTitolo } from './titolo-testata';
 import { adattamentoForza } from '../lib/calcolo';
 import { grammiLievito } from '../lib/numeri';
 import { STILE_FOGLIO } from './stile-foglio';
-import { FIRMA_FOGLIO, TITOLI_GRAFICI, indicatoriFoglio } from './foglio';
+import { FIRMA_FOGLIO, TITOLI_GRAFICI, indicatoriFoglio, testoPercentuale } from './foglio';
 import type { DatiFoglio, VoceDose } from './foglio';
 import type { TipoIngrediente } from '../vecchio/types';
 import { LATO_ICONA, disegnaIcona } from '../vecchio/lib/icone';
@@ -300,7 +301,7 @@ export function byteDelJpeg(datiUrl: string): Uint8Array {
 
 interface ImmaginePronta {
   nome: string;
-  chiave: 'forza' | 'attivita';
+  chiave: 'forza' | 'attivita' | 'foto';
   byte: Uint8Array;
   larghezza: number;
   altezza: number;
@@ -333,6 +334,12 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
       };
     })
     .filter((voce): voce is ImmaginePronta => voce !== null);
+
+  const foto = dati.foto;
+  if (foto) immagini.push({
+    nome: 'Foto', chiave: 'foto', byte: byteDelJpeg(foto.datiUrl),
+    larghezza: foto.larghezza, altezza: foto.altezza,
+  });
 
   const aggiungi = (dato: string | Uint8Array): void => {
     pezzi.push(typeof dato === 'string' ? new TextEncoder().encode(dato) : dato);
@@ -389,23 +396,29 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
     }
   };
 
-  const scheda = (
-    x: number, cima: number, larghezza: number, altezza: number, fondo = SUPERFICIE,
-  ): Uint8Array => {
+  const percorsoArrotondato = (
+    x: number, cima: number, larghezza: number, altezza: number, raggio: number,
+  ): string => {
     const basso = alto(cima + altezza);
-    const altoScheda = alto(cima);
+    const superiore = alto(cima);
     const destra = x + larghezza;
-    const r = Math.min(7, altezza / 2, larghezza / 2);
+    const r = Math.min(raggio, altezza / 2, larghezza / 2);
     const k = r * 0.5523;
-    return new TextEncoder().encode(
-      `q ${fondo.join(' ')} rg ${BORDO.join(' ')} RG 0.55 w ` +
+    return (
       `${x + r} ${basso} m ${destra - r} ${basso} l ` +
       `${destra - r + k} ${basso} ${destra} ${basso + r - k} ${destra} ${basso + r} c ` +
-      `${destra} ${altoScheda - r} l ${destra} ${altoScheda - r + k} ${destra - r + k} ${altoScheda} ${destra - r} ${altoScheda} c ` +
-      `${x + r} ${altoScheda} l ${x + r - k} ${altoScheda} ${x} ${altoScheda - r + k} ${x} ${altoScheda - r} c ` +
-      `${x} ${basso + r} l ${x} ${basso + r - k} ${x + r - k} ${basso} ${x + r} ${basso} c h B Q\n`,
+      `${destra} ${superiore - r} l ${destra} ${superiore - r + k} ${destra - r + k} ${superiore} ${destra - r} ${superiore} c ` +
+      `${x + r} ${superiore} l ${x + r - k} ${superiore} ${x} ${superiore - r + k} ${x} ${superiore - r} c ` +
+      `${x} ${basso + r} l ${x} ${basso + r - k} ${x + r - k} ${basso} ${x + r} ${basso} c h `
     );
   };
+
+  const scheda = (
+    x: number, cima: number, larghezza: number, altezza: number, fondo = SUPERFICIE,
+  ): Uint8Array => new TextEncoder().encode(
+    `q ${fondo.join(' ')} rg ${BORDO.join(' ')} RG 0.55 w ` +
+    percorsoArrotondato(x, cima, larghezza, altezza, 7) + 'B Q\n',
+  );
 
   const linea = (da: Punto, a: Punto, inchiostro: Colore = BORDO, spessore = 0.7): void => {
     aggiungi(
@@ -513,42 +526,60 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
   rettangolo(sinistra, y + 10, 18, 1.6, { riempimento: ORO });
   y += 24;
 
-  const righeTitolo = dividiInRighe(dati.titolo, 'F2', 21, LARGHEZZA_UTILE);
+  const latoFoto = foto ? Math.round(LARGHEZZA_UTILE * 0.25) : 0;
+  const inizioTestataFoto = y;
+  const larghezzaTestata = LARGHEZZA_UTILE - (foto ? latoFoto + 14 : 0);
+  const { righe: righeTitolo, dimensione: misuraTitolo } =
+    impaginaTitolo(dati.titolo, larghezzaTestata, 21, (riga, dimensione) => misura(riga, 'F2', dimensione));
+  const interlineaTitolo = misuraTitolo + 3;
   righeTitolo.forEach((riga, i) => {
-    testo(sinistra, y + 16 + i * 24, riga, { font: 'F2', dimensione: 21 });
+    testo(sinistra, y + misuraTitolo - 5 + i * interlineaTitolo, riga, { font: 'F2', dimensione: misuraTitolo });
   });
-  const larghezzaTitolo = misura(righeTitolo[0] ?? '', 'F2', 21);
+  const larghezzaTitolo = misura(righeTitolo[0] ?? '', 'F2', misuraTitolo);
 
-  // Pillola del lievito accanto al titolo: è la firma del foglio JPG.
-  const etichettaTipo = dati.tipoLievito.replace(/^Lievito\s+/i, '').toUpperCase();
+  // Il tipo d’impasto rimane visibile anche quando il titolo va a capo.
+  const etichettaTipo = (dati.tipoImpastoPdf ?? dati.tipoLievito.replace(/^Lievito\s+/i, '')).toUpperCase();
   const larghezzaBadge = misura(etichettaTipo, 'F2', 6.6) + 10;
-  if (!dati.soloProgramma && righeTitolo.length === 1 && larghezzaTitolo + 12 + larghezzaBadge <= LARGHEZZA_UTILE) {
-    const xBadge = destra - larghezzaBadge;
-    rettangolo(xBadge, y + 3, larghezzaBadge, 11.5, {
+  const badgeInRiga = righeTitolo.length === 1 && larghezzaTitolo + 12 + larghezzaBadge <= larghezzaTestata;
+  const fineTitolo = y + misuraTitolo + 1 + (righeTitolo.length - 1) * interlineaTitolo;
+  if (!dati.soloProgramma && etichettaTipo) {
+    const xBadge = badgeInRiga ? sinistra + larghezzaTestata - larghezzaBadge : sinistra;
+    const yBadge = badgeInRiga ? y + 3 : fineTitolo;
+    rettangolo(xBadge, yBadge, larghezzaBadge, 11.5, {
       riempimento: [0.96, 0.93, 0.87] as const,
       bordo: ORO,
     });
-    testo(xBadge + larghezzaBadge / 2, y + 10.6, etichettaTipo, {
+    testo(xBadge + larghezzaBadge / 2, yBadge + 7.6, etichettaTipo, {
       font: 'F2',
       dimensione: 6.6,
       colore: ORO_SCURO,
       allineamento: 'centro',
     });
   }
-  y += 22 + (righeTitolo.length - 1) * 24;
+  y = fineTitolo + (!dati.soloProgramma && etichettaTipo && !badgeInRiga ? 15 : 0);
 
   const descrizione = dati.intestazionePdf ? dati.intestazionePdf.descrizione ?? '' : dati.sottotitolo;
-  const righeSottotitolo = dividiInRighe(descrizione, 'F1', 9.4, LARGHEZZA_UTILE);
+  const dimensioneDescrizione = 11.5;
+  const interlineaDescrizione = 14.5;
+  const righeSottotitolo = dividiInRighe(descrizione, 'F1', dimensioneDescrizione, larghezzaTestata);
   righeSottotitolo.forEach((riga, indice) => {
-    testo(sinistra, y + 10 + indice * 11.5, riga, { dimensione: 9.4, colore: TENUE });
+    testo(sinistra, y + 12 + indice * interlineaDescrizione, riga, { dimensione: dimensioneDescrizione, colore: TENUE });
   });
-  y += righeSottotitolo.length * 11.5 + 6;
+  y += righeSottotitolo.length * interlineaDescrizione + 6;
 
   if (dati.generatoIl) {
-    testo(sinistra, y + 6, dati.generatoIl, { dimensione: 7.2, colore: TENUE });
-    y += 12;
+    testo(sinistra, y + 8, dati.generatoIl, { dimensione: 8.5, colore: TENUE });
+    y += 14;
   }
 
+  if (foto) {
+    const altezzaTestata = Math.max(y - inizioTestataFoto, latoFoto + 10);
+    const cima = inizioTestataFoto + (altezzaTestata - latoFoto - 10) / 2;
+    const x = destra - latoFoto;
+    const maschera = percorsoArrotondato(x, cima, latoFoto, latoFoto, latoFoto * 0.085);
+    aggiungi(`q ${maschera}W n ${latoFoto} 0 0 ${latoFoto} ${x.toFixed(2)} ${alto(cima + latoFoto).toFixed(2)} cm /Foto Do Q\n`);
+    y = inizioTestataFoto + altezzaTestata;
+  }
   linea({ x: sinistra, y }, { x: destra, y });
   y += 14;
 
@@ -557,7 +588,7 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
   const haResa = Boolean(formati?.length || resa);
   if (haResa) {
     iniziaRiquadro();
-    testo(sinistra, y + 6, formati?.length ? 'Divisione per formato' : 'RESA', {
+    testo(sinistra, y + 6, formati?.length ? (dati.formati?.titolo ?? 'Divisione per formato') : 'RESA', {
       font: 'F2', dimensione: 8.6, colore: ORO_SCURO,
     });
     y += 12;
@@ -596,22 +627,16 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
     y += 9;
   }
 
-  /** «% 62,3 sulla farina totale», come nella tabella del foglio JPG. */
-  const percentualeDose = (dose: VoceDose): string | null =>
-    typeof dose.percentuale === 'number'
-      ? `% ${numero(dose.percentuale)}${dose.base ? ` sulla ${dose.base}` : ''}`
-      : null;
-
   /** Una riga ingrediente: nome, percentuale e grammi, con paginazione. */
-  const rigaDose = (dose: VoceDose, separatore: boolean, riserva = 0): void => {
-    const percentuale = percentualeDose(dose);
+  const rigaDose = (dose: VoceDose, separatore: boolean, riserva = 0, rientro = 0, titoloMix?: string): void => {
+    const percentuale = testoPercentuale(dose);
     const larghezzaGrammi = 70;
     const xPercentuale = destra - larghezzaGrammi - 6;
     const righeNome = dividiInRighe(
       dose.nome,
       'F1',
       10,
-      Math.max(70, LARGHEZZA_UTILE - larghezzaGrammi - 118),
+      Math.max(70, LARGHEZZA_UTILE - larghezzaGrammi - 118 - rientro),
     );
     const righePercentuale = percentuale
       ? dividiInRighe(percentuale, 'F1', 7.4, 112)
@@ -619,13 +644,17 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
     const righe = Math.max(righeNome.length, righePercentuale.length, 1);
     const altezza = righe * 11 + 3 + (dose.nota ? 10 : 0);
 
-    assicuraSpazio(altezza + 4 + riserva);
+    assicuraSpazio(altezza + 4 + riserva + (titoloMix ? 14 : 0));
+    if (titoloMix) {
+      testo(sinistra, y + 8, titoloMix, { font: 'F2', dimensione: 8.2, colore: ORO_SCURO });
+      y += 14;
+    }
 
     const base = y + 9;
-    let xNome = sinistra;
+    let xNome = sinistra + rientro;
     if (dose.tipo) {
-      iconaPdf(dose.tipo, sinistra, y + 1, 9);
-      xNome = sinistra + 14;
+      iconaPdf(dose.tipo, sinistra + rientro, y + 1, 9);
+      xNome = sinistra + rientro + 14;
     }
     righeNome.forEach((riga, indice) => {
       testo(xNome, base + indice * 11, riga, { dimensione: 10 });
@@ -739,12 +768,14 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
           y += altezza + 5;
         }
 
+        const primaFarina = fase.voci.findIndex(dose => dose.tipo === 'farina');
         fase.voci.forEach((dose, indice) => {
           const ultima = indice === fase.voci.length - 1;
           const riserva = ultima
             ? 8 + (fase.totale ? 16 : 0) + (indiceFase === fasi.length - 1 ? 29 : 0)
             : 0;
-          rigaDose(dose, !ultima, riserva);
+          rigaDose(dose, !ultima, riserva, fase.titoloMix && dose.tipo === 'farina' ? 8 : 0,
+            indice === primaFarina ? fase.titoloMix : undefined);
         });
 
         linea({ x: sinistra, y }, { x: destra, y });
@@ -1138,9 +1169,11 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
       0,
     );
 
-  const forzaVettoriale = forza && !immagini.some((immagine) => immagine.chiave === 'forza');
+  const grafici = immagini.filter((immagine): immagine is ImmaginePronta & { chiave: 'forza' | 'attivita' } =>
+    immagine.chiave !== 'foto');
+  const forzaVettoriale = forza && !grafici.some((immagine) => immagine.chiave === 'forza');
   const attivitaVettoriale = dati.curva !== undefined
-    && !immagini.some((immagine) => immagine.chiave === 'attivita');
+    && !grafici.some((immagine) => immagine.chiave === 'attivita');
 
   /*
    * Un grafico sotto l'altro a larghezza piena, con la legenda in colonna a
@@ -1156,7 +1189,7 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
     y += 14;
   };
 
-  if (immagini.length > 0 || forzaVettoriale) {
+  if (grafici.length > 0 || forzaVettoriale) {
     if (!forzaVettoriale || !stretto) {
       assicuraSpazio(forzaVettoriale ? 247 : 14 + altezzaDisegno + 34);
       intestazioneGrafici();
@@ -1265,8 +1298,8 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
       y += 10;
     }
 
-    if (immagini.length === 2) {
-      immagini.forEach((immagine) => {
+    if (grafici.length === 2) {
+      grafici.forEach((immagine) => {
         const altezzaLegenda = altezzaLegendaColonna(legenda[immagine.chiave], colonnaLegenda);
         const altezzo = Math.max(altezzaDisegno, altezzaLegenda);
         assicuraSpazio(10 + altezzo + 8);
@@ -1289,7 +1322,7 @@ export function creaPdf(dati: DatiFoglio, stretto = false): Uint8Array {
         y = cima + altezzo + 8;
       });
     } else {
-      immagini.forEach((immagine) => {
+      grafici.forEach((immagine) => {
       // Caption, disegno, legenda e margine: se non ci stanno tutti, la pagina
       // nuova si apre qui, altrimenti il grafico finiva sotto il bordo.
       const ingombro =

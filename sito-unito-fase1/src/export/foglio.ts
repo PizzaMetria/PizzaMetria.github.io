@@ -1,3 +1,4 @@
+import { impaginaTitolo } from './titolo-testata';
 import { STILE_FOGLIO } from './stile-foglio';
 import { dataUrlABlob } from '../lib/download';
 import { grammiLievito } from '../lib/numeri';
@@ -31,6 +32,7 @@ export interface VoceDose {
 
 /** Una fase degli ingredienti: biga, autolisi, rinfresco, impasto. */
 export interface FaseFoglio {
+  titoloMix?: string;
   titolo: string;
   nota?: string;
   /** Indicazione evidenziata sopra le dosi della fase. */
@@ -73,8 +75,10 @@ export interface DatiFoglio {
   soloProgramma?: boolean;
   titolo: string;
   sottotitolo: string;
+  foto?: ImmagineFoglio & { sorgente?: CanvasImageSource };
   intestazionePdf?: { descrizione?: string; resa?: string };
   tipoLievito: string;
+  tipoImpastoPdf?: string;
   /** Etichetta del primo riquadro, quando il tipo di impasto non è il lievito. */
   etichettaLievito?: string;
   lievitoG: number;
@@ -288,15 +292,15 @@ function numero(valore: number): string {
   return valore.toLocaleString('it-IT', { maximumFractionDigits: 1 });
 }
 
-/** «% 62,3 sulla farina totale», oppure null se la dose non ha percentuale. */
-function testoPercentuale(dose: VoceDose): string | null {
+/** «62,3% sulla farina totale», oppure null se la dose non ha percentuale. */
+export function testoPercentuale(dose: VoceDose): string | null {
   if (typeof dose.percentuale !== 'number') return null;
   const cifre = dose.percentuale >= 10 ? 1 : 2;
   const valore = dose.percentuale.toLocaleString('it-IT', {
     minimumFractionDigits: cifre,
     maximumFractionDigits: cifre,
   });
-  return `% ${valore}${dose.base ? ` sulla ${dose.base}` : ''}`;
+  return `${valore}%${dose.base ? ` sulla ${dose.base}` : ''}`;
 }
 
 /** Icona dell'ingrediente sulla griglia 24 × 24, come nel PDF. */
@@ -362,7 +366,9 @@ export function disegnaFoglio(dati: DatiFoglio, scala = 1, stretto = false): HTM
   tela.width = Math.round(larghezza * scala);
   // Altezza generosa: il foglio viene ritagliato sull'ultima riga disegnata.
   // Serve spazio anche per il procedimento completo delle ricette.
-  tela.height = Math.round(5400 * scala);
+  // Le misure aggiunte possono superare l’altezza fissa delle vecchie ricette.
+  const righeExtra=(dati.riepilogo ?? []).reduce((s,g)=>s+g.voci.length,0);
+  tela.height = Math.round((5400 + Math.max(0,righeExtra-10)*80) * scala);
 
   const ctx = tela.getContext('2d');
   if (!ctx) throw new Error('Canvas non disponibile per l’esportazione.');
@@ -389,21 +395,32 @@ export function disegnaFoglio(dati: DatiFoglio, scala = 1, stretto = false): HTM
   y += 32;
 
   // Titolo, con la pillola del lievito a destra come nel foglio vecchio.
-  const misuraTitolo = stretto ? 44 : 52;
+  const foto = dati.foto?.sorgente;
+  const latoFoto = foto ? Math.round(interno * 0.25) : 0;
+  const inizioTestataFoto = y;
+  const larghezzaTestata = interno - (foto ? latoFoto + 30 : 0);
+  const { righe: righeTitolo, dimensione: misuraTitolo } =
+    impaginaTitolo(dati.titolo, larghezzaTestata, stretto ? 44 : 52, (riga, dimensione) => {
+      ctx.font = font(750, dimensione);
+      return ctx.measureText(riga).width;
+    });
   const fontTitolo = font(750, misuraTitolo);
-  const righeTitolo = dividiRighe(ctx, dati.titolo, fontTitolo, interno);
   ctx.font = fontTitolo;
   righeTitolo.forEach((riga, i) => {
     scrivi(ctx, riga, MARGINE, y + 50 + i * (misuraTitolo + 5), fontTitolo, COLORI.testo);
   });
-  const etichettaTipo = dati.tipoLievito.replace(/^Lievito\s+/i, '').toUpperCase();
+  const etichettaTipo = (dati.tipoImpastoPdf ?? dati.tipoLievito.replace(/^Lievito\s+/i, '')).toUpperCase();
   const fontBadge = font(700, 16);
+  ctx.font = fontBadge;
   const larghezzaBadge = Math.ceil(ctx.measureText(etichettaTipo).width) + 24;
   ctx.font = fontTitolo;
-  if (!dati.soloProgramma && righeTitolo.length === 1 && ctx.measureText(dati.titolo).width + 16 + larghezzaBadge <= interno) {
-    const xBadge = larghezza - MARGINE - larghezzaBadge;
+  const badgeInRiga = righeTitolo.length === 1 && ctx.measureText(dati.titolo).width + 16 + larghezzaBadge <= larghezzaTestata;
+  const altezzaTitolo = 80 + (righeTitolo.length - 1) * (misuraTitolo + 5);
+  if (!dati.soloProgramma && etichettaTipo) {
+    const xBadge = badgeInRiga ? MARGINE + larghezzaTestata - larghezzaBadge : MARGINE;
+    const yBadge = y + (badgeInRiga ? 22 : altezzaTitolo - 12);
     ctx.beginPath();
-    ctx.roundRect(xBadge, y + 22, larghezzaBadge, 34, 17);
+    ctx.roundRect(xBadge, yBadge, larghezzaBadge, 34, 17);
     ctx.fillStyle = COLORI.oroVelo;
     ctx.fill();
     ctx.strokeStyle = COLORI.oro;
@@ -413,25 +430,44 @@ export function disegnaFoglio(dati: DatiFoglio, scala = 1, stretto = false): HTM
       ctx,
       etichettaTipo,
       xBadge + larghezzaBadge / 2,
-      y + 45,
+      yBadge + 23,
       fontBadge,
       COLORI.oroScuro,
       'center',
     );
   }
-  y += 80 + (righeTitolo.length - 1) * (misuraTitolo + 5);
-  y = paragrafo(ctx, dati.sottotitolo, MARGINE, y, interno, font(400, 24), 24, COLORI.tenue, 33);
+  y += altezzaTitolo + (!dati.soloProgramma && etichettaTipo && !badgeInRiga ? 30 : 0);
+  const descrizione = dati.intestazionePdf ? dati.intestazionePdf.descrizione ?? '' : dati.sottotitolo;
+  y = paragrafo(ctx, descrizione, MARGINE, y, larghezzaTestata, font(400, 29), 29, COLORI.tenue, 39);
 
   // Data di generazione: discreta, come nell'intestazione della ricetta.
   if (dati.generatoIl) {
     y += 6;
-    scrivi(ctx, dati.generatoIl, MARGINE, y + 16, font(400, 18), COLORI.tenue);
-    y += 20;
+    scrivi(ctx, dati.generatoIl, MARGINE, y + 19, font(400, 21), COLORI.tenue);
+    y += 24;
   }
 
+  if (foto) {
+    const altezzaTestata = Math.max(y - inizioTestataFoto, latoFoto);
+    const cima = inizioTestataFoto + (altezzaTestata - latoFoto) / 2;
+    const x = larghezza - MARGINE - latoFoto;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, cima, latoFoto, latoFoto, 12);
+    ctx.clip();
+    ctx.drawImage(foto, x, cima, latoFoto, latoFoto);
+    ctx.restore();
+    y = inizioTestataFoto + altezzaTestata;
+  }
   y += 24;
   linea(ctx, MARGINE, y, larghezza - MARGINE, COLORI.bordo);
   y += 40;
+
+  const resa = dati.intestazionePdf?.resa;
+  if (resa && !dati.formati?.voci.length) {
+    scrivi(ctx, 'RESA', MARGINE, y + 18, font(700, 18), COLORI.oroScuro);
+    y = paragrafo(ctx, resa, MARGINE, y + 32, interno, font(700, 21), 21, COLORI.testo, 28) + 22;
+  }
 
   // Riepilogo tecnico delle ricette: due gruppi, senza riquadri.
   for (const gruppo of dati.riepilogo ?? []) {
@@ -491,8 +527,8 @@ export function disegnaFoglio(dati: DatiFoglio, scala = 1, stretto = false): HTM
   }
 
   // Dosi: fasi della ricetta oppure elenco piatto del calcolatore libero.
-  const scriviDose = (dose: VoceDose, separatore: boolean): void => {
-    const xNome = MARGINE + (dose.tipo ? 38 : 0);
+  const scriviDose = (dose: VoceDose, separatore: boolean, rientro = 0): void => {
+    const xNome = MARGINE + rientro + (dose.tipo ? 38 : 0);
     const spazioTesto = larghezza - MARGINE - xNome - 145;
     const fontNome = font(600, 25);
     const fontDettaglio = font(400, 18);
@@ -501,7 +537,7 @@ export function disegnaFoglio(dati: DatiFoglio, scala = 1, stretto = false): HTM
       dettaglio ? dividiRighe(ctx, dettaglio, fontDettaglio, spazioTesto) : [],
     );
     const altezzaRiga = 30 + nomi.length * 28 + dettagli.length * 23;
-    if (dose.tipo) icona(ctx, dose.tipo, MARGINE, y + 12, 26);
+    if (dose.tipo) icona(ctx, dose.tipo, MARGINE + rientro, y + 12, 26);
     nomi.forEach((riga, i) => scrivi(ctx, riga, xNome, y + 32 + i * 28, fontNome, COLORI.testo));
     dettagli.forEach((riga, i) => {
       scrivi(ctx, riga, xNome, y + 27 + nomi.length * 28 + i * 23, fontDettaglio, COLORI.tenue);
@@ -568,8 +604,13 @@ export function disegnaFoglio(dati: DatiFoglio, scala = 1, stretto = false): HTM
           y += altezza + 20;
         }
 
+        const primaFarina = fase.voci.findIndex(dose => dose.tipo === 'farina');
         fase.voci.forEach((dose, indice) => {
-          scriviDose(dose, indice < fase.voci.length - 1);
+          if (fase.titoloMix && indice === primaFarina) {
+            scrivi(ctx, fase.titoloMix, MARGINE, y + 22, font(700, 21), COLORI.oroScuro);
+            y += 30;
+          }
+          scriviDose(dose, indice < fase.voci.length - 1, fase.titoloMix && dose.tipo === 'farina' ? 20 : 0);
         });
 
         linea(ctx, MARGINE, y, larghezza - MARGINE, COLORI.bordo);

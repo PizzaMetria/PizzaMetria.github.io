@@ -23,6 +23,9 @@ export type TipoIngrediente =
 
 /** Attesa e temperature con cui il motore calcola la biga. */
 export interface RichiestaBiga {
+  mixFarine?: import('../lib/blend-farine').RigaBlend[];
+  /** Farine del rinfresco (anche autolisi), indipendenti dalla biga. Assente: una sola farina. */
+  mixFarineRinfresco?: import('../lib/blend-farine').RigaBlend[];
   /** Se non impostato, il motore sceglie in base alla finestra ambiente. */
   tuttaInFrigo?: boolean;
   oreAmbienteMisto?: string;
@@ -64,12 +67,19 @@ export interface PianoBiga {
   avviso?: string;
 }
 
+export interface PerditaImpasto {
+  attiva: boolean;
+  percentuale: number;
+}
+
 export interface OpzioniRicetta {
   tipoLievito: TipoLievito;
   /** Autolisi attiva; nelle ricette che la prevedono sempre è sempre true. */
   autolisi: boolean;
   /** Solo nelle ricette con biga: attesa e temperature del motore. */
   biga?: RichiestaBiga;
+  /** Perdita di impasto in lavorazione (compensata nelle dosi). */
+  perdita?: PerditaImpasto;
 }
 
 /** Percentuali personalizzabili, espresse in punti percentuali (80 = 80%). */
@@ -248,6 +258,7 @@ export interface RicettaConfig {
 
   /** Ricetta diretta: dose di riferimento della teglia 30 × 40 cm. */
   farinaBaseG?: number;
+  tegliaTonda?: boolean;
   tegliaRiferimento?: { latoA: number; latoB: number };
   /**
    * Impasto di riferimento della teglia base, per le ricette che non partono
@@ -284,6 +295,8 @@ export interface IngredienteCalcolato {
 }
 
 export interface FaseCalcolata {
+  /** Ripartizione delle farine per la presentazione degli ingredienti. */
+  farine?: import('../types').Farina[];
   id: string;
   titolo: string;
   nota?: string;
@@ -301,15 +314,16 @@ export interface DatiTeglie {
   areaRiferimentoCm2: number;
 }
 
-export interface StimaTeglie {
-  latoA: number;
-  latoB: number;
+export type MisuraStimaTeglia = { latoA: number; latoB: number; diametro?: never } | { diametro: number };
+
+export type StimaTeglie = MisuraStimaTeglia & {
   intere: number;
   residuoG: number;
   pesoPerTegliaG: number;
 }
 
 export interface DatiPartenza {
+  teglieMultiple?: import('../lib/teglie').Teglia[];
   modalita: ModalitaCalcolo;
   numeroPanetti?: number;
   pesoPanettoG?: number | null;
@@ -317,7 +331,7 @@ export interface DatiPartenza {
   latoA?: number;
   latoB?: number;
   numeroTeglie?: number;
-  stimaTeglia?: { latoA: number; latoB: number } | null;
+  stimaTeglia?: MisuraStimaTeglia | null;
   /** Formati scelti nel calcolatore misto, con i loro subtotali. */
   prodotti?: readonly ProdottoScelto[];
 }
@@ -336,6 +350,10 @@ export interface RisultatoCalcolo {
   farinaTotaleG: number;
   acquaTotaleG: number;
   pesoImpastoG: number;
+  /** Grammi persi in impastamento (perdita), già compresi nelle dosi. */
+  perditaG?: number;
+  /** Percentuale di perdita applicata. */
+  perditaPercentuale?: number;
   /** Peso dell'impasto per 1 g di farina totale. */
   fattorePeso: number;
 
@@ -347,6 +365,7 @@ export interface RisultatoCalcolo {
   residuoG: number | null;
 
   teglie: DatiTeglie | null;
+  teglieMultiple?: import('../lib/teglie').TegliaPesata[];
   pesoPerTegliaG: number | null;
   stimaTeglie: StimaTeglie | null;
 
@@ -367,7 +386,10 @@ export interface RisultatoCalcolo {
  * Riga del calcolatore misto come stringhe, durante la digitazione: quantità,
  * peso del pezzo e, per i formati che lo prevedono, diametro o stampo.
  */
+export interface MisuraFocaccia { quantita: string; dimA: string; dimB: string }
+
 export interface RigaProdottoGrezza {
+  altreMisure?: MisuraFocaccia[];
   quantita: string;
   peso: string;
   /** Diametro della teglietta o primo lato dello stampo, in centimetri. */
@@ -385,11 +407,14 @@ export interface ValoriGrezzi {
   farina: {
     farinaKg: string;
     pesoPanetto: string;
+    formaStima?: 'rettangolare' | 'tonda';
+    diametroStima?: string;
     /** Stima facoltativa delle teglie, solo per il Trancio Milanese. */
     latoA: string;
     latoB: string;
   };
   teglie: {
+    righe?: import('../lib/teglie').RigaTeglia[];
     latoA: string;
     latoB: string;
     numeroTeglie: string;
@@ -406,6 +431,7 @@ export type ChiaveErrore =
   | 'latoB'
   | 'numeroTeglie'
   | 'prodotti'
+  | 'teglieMultiple'
   | `prodotto-${string}`;
 
 export type ErroriCampi = Partial<Record<ChiaveErrore, string>>;

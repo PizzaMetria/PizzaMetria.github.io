@@ -1,3 +1,7 @@
+import { conFotoRicetta } from './export/foto';
+import {ElencoTeglie} from './components/ElencoTeglie';
+import {nuovaTeglia,leggiTeglie,areaTegliaScelta,MAX_IMPASTO_TEGLIE_G,ERRORE_PESO_TEGLIE,misuraTeglia,testoNumeroMisure,vociTeglie,type RigaTeglia,type Teglia} from './lib/teglie';
+import { dosiFarine } from './lib/blend-farine';
 import { RiquadriDosi } from './components/ui/RiquadriDosi';
 import { FisarmonicaRisultato } from './components/FisarmonicaRisultato';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +31,11 @@ import {
   apriNellApp,
 } from './lib/anteprima';
 import { scaricaBlob } from './lib/download';
+import {
+  PERDITA_IMPASTO_INIZIALE,
+  PERDITA_IMPASTO_MAX,
+  type PerditaImpasto,
+} from './lib/perdita-impasto';
 import type { DatiFoglio } from './export/foglio';
 import { nomeFoglio } from './export/nomeFile';
 import {
@@ -48,7 +57,6 @@ import {
 import { istruzioneChiusura, orarioFase, sommaOre, titoloAzione } from './lib/orari';
 import type {
   Farina,
-  FormaTeglia,
   GiudizioForza,
   ModalitaTonda,
   SpessoreTeglia,
@@ -305,11 +313,6 @@ const VOCI_MODALITA: readonly { id: ModalitaTonda; nome: string }[] = [
   { id: 'farina', nome: 'Farina' },
 ];
 
-const VOCI_FORMA: readonly { id: FormaTeglia; nome: string }[] = [
-  { id: 'rettangolare', nome: 'Rettangolare' },
-  { id: 'tonda', nome: 'Tonda' },
-];
-
 const VOCI_LIEVITO: readonly { id: TipoLievito; nome: string }[] = [
   { id: 'fresco', nome: 'Fresco' },
   { id: 'secco', nome: 'Secco' },
@@ -372,6 +375,7 @@ export default function App({
     config.malto > 0 ? String(config.malto).replace('.', ',') : '1',
   );
   const [tipoLievito, setTipoLievito] = useState<TipoLievito>('fresco');
+  const [perdita, setPerdita] = useState<PerditaImpasto>({ ...PERDITA_IMPASTO_INIZIALE });
   const [farine, setFarine] = useState<RigaFarina[]>([...FARINE_INIZIALI]);
 
   const [modalita, setModalita] = useState<ModalitaTonda>('panetti');
@@ -379,11 +383,7 @@ export default function App({
   const [pesoPanetto, setPesoPanetto] = useState(String(config.pesoPanetto ?? 250));
   const [farina, setFarina] = useState('1');
 
-  const [forma, setForma] = useState<FormaTeglia>('rettangolare');
-  const [latoA, setLatoA] = useState('30');
-  const [latoB, setLatoB] = useState('40');
-  const [diametro, setDiametro] = useState('32');
-  const [teglie, setTeglie] = useState('1');
+  const [righeTeglie,setRigheTeglie]=useState<RigaTeglia[]>(()=>[nuovaTeglia()]);
   const [spessore, setSpessore] = useState<SpessoreTeglia>('media');
   const [grammiCm2, setGrammiCm2] = useState('0,55');
 
@@ -457,7 +457,7 @@ export default function App({
   function cambiaFarina(indice: number, campo: keyof RigaFarina, valore: string) {
     setFarine((precedenti) =>
       precedenti.map((riga, posizione) =>
-        posizione === indice ? { ...riga, [campo]: valore } : riga,
+        posizione === indice ? { ...riga, [campo]: valore, ...(campo==='nome'||campo==='w'?{catalogoId:undefined}:{}) } : riga,
       ),
     );
   }
@@ -568,6 +568,7 @@ export default function App({
       return {
         quota: indice === farine.length - 1 ? Math.max(0, resto) : (quote[indice] ?? 0),
         w: typeof forza === 'number' ? forza : null,
+        nome: farine[indice].nome?.trim() || undefined,
       };
     });
     const erroriMix = {
@@ -581,7 +582,7 @@ export default function App({
     const wMancanti = farineNum.map((farina, indice) =>
       !mixNonValido && farineUsate.length > 1 && farina.quota > 0 && forze[indice] === null,
     );
-    const mixW = mixNonValido ? null : wEquivalente(farineNum);
+    const mixW = mixNonValido || farineNum.some(f=>f.quota>0&&f.w===null) ? null : wEquivalente(farineNum);
 
     const partenza = new Date(inizio);
     const arrivo = new Date(fine);
@@ -649,7 +650,7 @@ export default function App({
     let numeroPanetti: number | null = null;
     let pesoPanettoNum: number | null = null;
     let farinaNum: number | null = null;
-    let lati = { a: 30, b: 40, d: 32 };
+    let teglieScelte:Teglia[]|null=null;
     let teglieNum: number | null = null;
     let grammiPerCm2Num: number | null = null;
 
@@ -671,27 +672,10 @@ export default function App({
         }
       }
     } else {
-      const latoAVal = leggiIntervallo(latoA, LIMITI.lato);
-      const latoBVal = forma === 'rettangolare' ? leggiIntervallo(latoB, LIMITI.lato) : latoAVal;
-      const diametroVal = forma === 'tonda' ? leggiIntervallo(diametro, LIMITI.diametro) : 0;
-
-      // In una teglia tonda il lato non entra nel conto: si chiede il diametro.
-      if (latoAVal === null && forma !== 'tonda') {
-        problemi.push('Lato della teglia: inserisci un valore fra 10 e 200 cm.');
-      }
-      if (forma === 'rettangolare' && latoBVal === null) {
-        problemi.push('Lato B della teglia: inserisci un valore fra 10 e 200 cm.');
-      }
-      if (forma === 'tonda' && diametroVal === null) {
-        problemi.push('Diametro della teglia: inserisci un valore fra 12 e 80 cm.');
-      }
-
-      lati = { a: latoAVal ?? 30, b: latoBVal ?? 40, d: diametroVal ?? 32 };
-
-      teglieNum = leggiIntero(teglie, LIMITI.teglie);
-      if (teglieNum === null) {
-        problemi.push('Numero di teglie: inserisci un intero fra 1 e 20.');
-      }
+      const lista=leggiTeglie(righeTeglie);
+      teglieScelte=lista.valori;
+      if(lista.errore)problemi.push(lista.errore);
+      teglieNum=teglieScelte?.reduce((s,t)=>s+t.quantita,0)??null;
 
       const spessoreScelto = SPESSORI.find((voce) => voce.id === (facile ? 'media' : spessore));
       grammiPerCm2Num =
@@ -701,6 +685,10 @@ export default function App({
 
       if (grammiPerCm2Num === null) {
         problemi.push('Grammi per cm²: inserisci un valore fra 0,2 e 1,2.');
+      }
+      if (teglieScelte && grammiPerCm2Num !== null &&
+          teglieScelte.reduce((totale,t)=>totale+areaTegliaScelta(t)*t.quantita,0)*grammiPerCm2Num > MAX_IMPASTO_TEGLIE_G) {
+        problemi.push(ERRORE_PESO_TEGLIE);
       }
     }
 
@@ -737,10 +725,11 @@ export default function App({
         numeroPanetti,
         pesoPanettoG: pesoPanettoNum,
         farinaG: farinaNum === null ? null : farinaNum * 1000,
-        formaTeglia: forma,
-        latoA: lati.a,
-        latoB: lati.b,
-        diametro: lati.d,
+        formaTeglia: teglieScelte?.[0]?.forma ?? 'rettangolare',
+        latoA: teglieScelte?.[0]?.latoA ?? 30,
+        latoB: teglieScelte?.[0]?.latoB ?? 40,
+        diametro: teglieScelte?.[0]?.diametro ?? 32,
+        teglieMultiple: !tonda ? teglieScelte ?? undefined : undefined,
         numeroTeglie: teglieNum ?? 1,
         grammiPerCm2: grammiPerCm2Num!,
         temperaturaImpasto: tempImpNum!,
@@ -748,6 +737,7 @@ export default function App({
         riscaldamento: riscaldamentoNum!,
         // La correzione del lievito non è più una casella: chi vuole la fa a mano.
         correzioneLievito: 0,
+        perditaImpasto: facile ? { ...PERDITA_IMPASTO_INIZIALE } : perdita,
         // In Modalità Facile il frigo è quello di casa (4 °C) e lo staglio si
         // sceglie nella stessa scheda; la teglia resta a panetti già formati.
         staglio: facile && !config.tonda ? 'prima' : staglio,
@@ -768,9 +758,7 @@ export default function App({
       problemi, risultato, oreTotali, taDopo: taDopoNum, mixW, erroriMix, mixNonValido, wMancanti,
       dati: {
         tipoLievito, fine, idratazione: idr!,
-        misuraTeglia: config.tonda ? undefined : forma === 'tonda'
-          ? `diametro ${formatta(lati.d, Number.isInteger(lati.d) ? 0 : 1)} cm`
-          : `${formatta(lati.a, Number.isInteger(lati.a) ? 0 : 1)} × ${formatta(lati.b, Number.isInteger(lati.b) ? 0 : 1)} cm`,
+        misuraTeglia: !config.tonda && teglieScelte?.length===1 ? misuraTeglia(teglieScelte[0]) : undefined,
       },
     };
   }, [
@@ -795,11 +783,7 @@ export default function App({
     panetti,
     pesoPanetto,
     farina,
-    forma,
-    latoA,
-    latoB,
-    diametro,
-    teglie,
+    righeTeglie,
     spessore,
     grammiCm2,
     tipo,
@@ -810,6 +794,7 @@ export default function App({
     staglio,
     modello,
     facile,
+    perdita,
     ripartizione,
   ]);
 
@@ -953,11 +938,13 @@ export default function App({
     : 0;
 
   /** Stessi numeri della scheda a schermo, già impaginati per il disegno. */
-  function preparaFoglio(): DatiFoglio | null {
+  function preparaFoglio(adesso: Date): DatiFoglio | null {
     if (!r || !dati) return null;
     return foglioDiretto({
       risultato: r,
+      generatoIl: adesso,
       nome: config.nome,
+      descrizione: config.sottotitolo,
       tonda: config.tonda,
       misuraTeglia: dati.misuraTeglia,
       idratazioneScritta: String(dati.idratazione),
@@ -980,7 +967,8 @@ export default function App({
       return;
     }
 
-    const dati = preparaFoglio();
+    const adesso = new Date();
+    const dati = preparaFoglio(adesso);
     if (!dati) return;
 
     setErroreExport(null);
@@ -990,7 +978,8 @@ export default function App({
     try {
       // Senza i font caricati il canvas ripiegherebbe sui caratteri di sistema.
       await document.fonts.ready;
-      const nome = nomeFoglio(tipo, formato);
+      const nome = nomeFoglio(tipo, formato, adesso);
+      const datiConFoto = await conFotoRicetta(dati, tipo);
 
       // Il file si prepara e si mostra: niente download automatico, così chi
       // vuole solo guardarlo non se lo ritrova in Download.
@@ -999,9 +988,9 @@ export default function App({
         // Il motore dei PDF arriva solo quando serve: all'apertura del sito
         // non pesa sul telefono.
         const { pdfBlob } = await import('./export/pdf');
-        blob = pdfBlob(dati, ottimizza);
+        blob = pdfBlob(datiConFoto, ottimizza);
       } else {
-        blob = await jpgBlob(dati, SCALA_JPG, ottimizza);
+        blob = await jpgBlob(datiConFoto, SCALA_JPG, ottimizza);
       }
 
       if (anteprimaNellApp()) {
@@ -1062,7 +1051,7 @@ export default function App({
           {r.numeroPezzi > 0 || r.residuoG ? <p>
             {r.numeroPezzi > 0 && (config.tonda
               ? `${r.numeroPezzi} ${r.numeroPezzi === 1 ? 'panetto' : 'panetti'} da ${grammi(r.pesoPerPezzoG)} g`
-              : `${r.numeroPezzi} ${r.numeroPezzi === 1 ? 'teglia' : 'teglie'} da ${dati.misuraTeglia ? `${dati.misuraTeglia} · ` : ''}${grammi(r.pesoPerPezzoG)} g${r.numeroPezzi > 1 ? ' per teglia' : ''}`)}
+              : r.ripartizioneTeglie && r.ripartizioneTeglie.length>1 ? `${r.numeroPezzi} teglie · ${testoNumeroMisure(r.ripartizioneTeglie)}` : `${r.numeroPezzi} ${r.numeroPezzi === 1 ? 'teglia' : 'teglie'} da ${dati.misuraTeglia ? `${dati.misuraTeglia} · ` : ''}${grammi(r.pesoPerPezzoG)} g${r.numeroPezzi > 1 ? ' per teglia' : ''}`)}
             {r.residuoG ? `${r.numeroPezzi > 0 ? ' · ' : ''}Avanzo ${grammi(r.residuoG)} g` : ''}
           </p> : null}
           <p>Impasto pronto {formattaQuando(new Date(dati.fine))}</p>
@@ -1072,6 +1061,17 @@ export default function App({
           { etichetta: 'Peso impasto', valore: `${grammi(r.pesoImpastoG)} g` },
           { etichetta: 'Idratazione', valore: `${dati.idratazione.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%` },
         ]} />
+        {!facile && r.perditaG !== undefined && r.perditaG >= 0.5 ? (
+          <p className="text-xs text-inchiostro-tenue">
+            Perdita in impastamento{' '}
+            {String(r.perditaPercentuale ?? 0).replace('.', ',')}% (circa{' '}
+            {grammi(r.perditaG)} g), già compresa nelle dosi.
+          </p>
+        ) : null}
+        {r.ripartizioneTeglie && r.ripartizioneTeglie.length>1 ? <div className="rounded-xl border border-bordo bg-carta/60 p-4">
+          <h3 className="mb-3 text-base font-semibold">Divisione per teglia</h3>
+          <dl className="space-y-2">{vociTeglie(r.ripartizioneTeglie).map(v=><div key={v.chiave} className="flex justify-between gap-3 text-sm"><dt>{v.etichetta}</dt><dd className="text-right font-semibold">{v.valore}</dd></div>)}</dl>
+        </div>:null}
         {daRicalcolare ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-avviso-tenue p-2 text-xs" role="status">
             <span>Hai cambiato i dati. Queste dosi sono del calcolo precedente.</span>
@@ -1079,7 +1079,7 @@ export default function App({
           </div>
         ) : null}
         <dl className="divide-y divide-bordo/60 text-sm">
-          <Riga etichetta="Farina" valore={`${grammi(r.farinaG)} g`} tipo="farina" />
+          {dosiFarine(r.farine,r.farinaG).map((f,i)=><Riga key={`farina-${i}`} etichetta={f.nome} valore={`${grammi(f.grammi)} g`} tipo="farina"/>)}
           <Riga etichetta="Acqua" valore={`${grammi(r.acquaG)} g`} tipo="acqua" nota={notaTemperaturaAcqua(r.temperaturaAcqua)} />
           <Riga etichetta="Sale" valore={`${grammi(r.saleG)} g`} tipo="sale" />
           {r.olioG > 0 ? <Riga etichetta="Olio" valore={`${grammi(r.olioG)} g`} tipo="olio" /> : null}
@@ -1261,64 +1261,7 @@ export default function App({
             </>
           ) : (
             <>
-              <Segmentato voci={VOCI_FORMA} attivo={forma} onChange={setForma} />
-              <h3 className="text-sm font-semibold text-inchiostro">
-                Dimensioni della teglia
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {forma === 'rettangolare' ? (
-                  <>
-                    <CampoNumero
-                      id="f-lato-a"
-                      label="Lato A"
-                      unit="cm"
-                      value={latoA}
-                      onChange={setLatoA}
-                      inputMode="numeric"
-                      incremento={1}
-                      minimo={LIMITI.lato.min}
-                      massimo={LIMITI.lato.max}
-                      decimali={0}
-                    />
-                    <CampoNumero
-                      id="f-lato-b"
-                      label="Lato B"
-                      unit="cm"
-                      value={latoB}
-                      onChange={setLatoB}
-                      inputMode="numeric"
-                      incremento={1}
-                      minimo={LIMITI.lato.min}
-                      massimo={LIMITI.lato.max}
-                      decimali={0}
-                    />
-                  </>
-                ) : (
-                  <CampoNumero
-                    id="f-diametro"
-                    label="Diametro"
-                    unit="cm"
-                    value={diametro}
-                    onChange={setDiametro}
-                    inputMode="numeric"
-                    incremento={1}
-                    minimo={LIMITI.diametro.min}
-                    massimo={LIMITI.diametro.max}
-                    decimali={0}
-                  />
-                )}
-                <CampoNumero
-                  id="f-teglie"
-                  label="Teglie"
-                  value={teglie}
-                  onChange={setTeglie}
-                  inputMode="numeric"
-                  incremento={1}
-                  minimo={LIMITI.teglie.min}
-                  massimo={LIMITI.teglie.max}
-                  decimali={0}
-                />
-              </div>
+              <ElencoTeglie value={righeTeglie} onChange={setRigheTeglie} forme/>
               <p className="text-xs leading-relaxed text-inchiostro-tenue">
                 Spessore medio,{' '}
                 {formatta(
@@ -1867,6 +1810,53 @@ export default function App({
                 <p className="mb-1.5 text-sm font-semibold text-inchiostro">Lievito</p>
                 <Segmentato voci={VOCI_LIEVITO} attivo={tipoLievito} onChange={setTipoLievito} />
               </div>
+
+              <div>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-bordo bg-crema-scuro/60 px-2.5 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={perdita.attiva}
+                    onChange={(evento) =>
+                      setPerdita((precedente) => ({ ...precedente, attiva: evento.target.checked }))
+                    }
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-terracotta"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-inchiostro">
+                      Compensa la perdita di impasto
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-inchiostro-tenue">
+                      L’impasto che resta in ciotola si aggiunge, così panetti
+                      e teglie pesano quanto chiesto. Di solito 1%.
+                    </span>
+                  </span>
+                </label>
+                {perdita.attiva ? (
+                  <div className="mt-2">
+                    <CampoNumero
+                      id="perdita-impasto"
+                      label="Perdita"
+                      unit="%"
+                      value={String(perdita.percentuale).replace('.', ',')}
+                      onChange={(valore) => {
+                        const numero = Number.parseFloat(valore.replace(',', '.'));
+                        setPerdita((precedente) => ({
+                          ...precedente,
+                          percentuale: Number.isFinite(numero)
+                            ? Math.min(PERDITA_IMPASTO_MAX, Math.max(0, numero))
+                            : precedente.percentuale,
+                        }));
+                      }}
+                      inputMode="decimal"
+                      incremento={0.1}
+                      minimo={0}
+                      massimo={PERDITA_IMPASTO_MAX}
+                      decimali={1}
+                      hint={`Da 0 a ${PERDITA_IMPASTO_MAX}%, di solito 1%`}
+                    />
+                  </div>
+                ) : null}
+              </div>
             </Card>
 
             <Card className={visibilePro(1)} titolo="Scegli le dosi">
@@ -1917,61 +1907,7 @@ export default function App({
                 </>
               ) : (
                 <>
-                  <Segmentato voci={VOCI_FORMA} attivo={forma} onChange={setForma} />
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {forma === 'rettangolare' ? (
-                      <>
-                        <CampoNumero
-                          id="lato-a"
-                          label="Lato A"
-                          unit="cm"
-                          value={latoA}
-                          onChange={setLatoA}
-                          inputMode="numeric"
-                          incremento={1}
-                          minimo={LIMITI.lato.min}
-                          massimo={LIMITI.lato.max}
-                          decimali={0}
-                        />
-                        <CampoNumero
-                          id="lato-b"
-                          label="Lato B"
-                          unit="cm"
-                          value={latoB}
-                          onChange={setLatoB}
-                          inputMode="numeric"
-                          incremento={1}
-                          minimo={LIMITI.lato.min}
-                          massimo={LIMITI.lato.max}
-                          decimali={0}
-                        />
-                      </>
-                    ) : (
-                      <CampoNumero
-                        id="diametro"
-                        label="Diametro"
-                        unit="cm"
-                        value={diametro}
-                        onChange={setDiametro}
-                        inputMode="numeric"
-                        incremento={1}
-                        minimo={LIMITI.diametro.min}
-                        massimo={LIMITI.diametro.max}
-                        decimali={0}
-                      />
-                    )}
-                    <CampoNumero
-                      id="teglie"
-                      label="Teglie"
-                      value={teglie}
-                      onChange={setTeglie}
-                      inputMode="numeric"
-                      incremento={1}
-                      minimo={LIMITI.teglie.min}
-                      massimo={LIMITI.teglie.max}
-                      decimali={0}
-                    />
-                  </div>
+                  <ElencoTeglie value={righeTeglie} onChange={setRigheTeglie} forme/>
 
                   <div>
                     <p className="mb-1.5 text-sm font-semibold text-inchiostro">Spessore</p>
@@ -2228,12 +2164,14 @@ export default function App({
               titolo="Mix di farine"
               nota="Da una a quattro farine: il W che ne esce tiene conto anche di quanto è eterogeneo il mix."
             >
+              <details><summary className="cursor-pointer text-sm font-semibold">Inserisci le farine · facoltativo</summary><div className="mt-3">
               <MixFarine
                 farine={farine}
                 resto={restoMix}
                 errori={esito.erroriMix}
                 wMancanti={esito.wMancanti}
                 onChange={cambiaFarina}
+                onCatalogo={(indice,v)=>setFarine(precedenti=>precedenti.map((r,i)=>i===indice?{...r,...v}:r))}
                 onAggiungi={aggiungiFarina}
                 onRimuovi={rimuoviFarina}
                 wEquivalente={esito.mixW}
@@ -2249,6 +2187,7 @@ export default function App({
                     : null
                 }
               />
+              </div></details>
             </Card>
 
             <div className="lg:hidden">

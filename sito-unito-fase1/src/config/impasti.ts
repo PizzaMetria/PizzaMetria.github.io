@@ -37,7 +37,7 @@ export const IMPASTI: readonly ConfigImpasto[] = [
     nome: 'Pizza tonda Contemporanea',
     nomeBreve: 'Tonda contemporanea',
     sottotitolo:
-      'Maggiore idratazione e lievitazione per ottenere un cornicione alto, alveolato e leggerissimo come una nuvola.',
+      'Impasto diretto, più idratato, per un cornicione alto, leggero e alveolato.',
     idratazione: 70,
     sale: 2.5,
     // Il 2% di olio è la dose della contemporanea: 19 g su un chilo di farina,
@@ -55,7 +55,7 @@ export const IMPASTI: readonly ConfigImpasto[] = [
     nome: 'Pizza in Teglia',
     nomeBreve: 'In teglia',
     sottotitolo:
-      'Base croccante, mollica soffice e ben sviluppata. Quantità d’impasto calcolata sulle dimensioni e lo spessore della tua teglia.',
+      'Base croccante, mollica soffice e ben sviluppata. Le dosi dipendono dalle misure della teglia e dallo spessore che vuoi ottenere.',
     idratazione: 75,
     sale: 2.5,
     olio: 3,

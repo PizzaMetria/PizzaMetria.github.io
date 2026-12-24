@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fotoScontornataRicetta } from './config/foto-ricette';
 import { azzeraStato } from './vecchio/lib/persistenza';
 import App from './App';
 import { Testata } from './components/Testata';
@@ -42,6 +43,7 @@ const VOCI_BIGA = [
   {
     id: 'biga' as const,
     nome: 'Biga',
+    foto: fotoScontornataRicetta('biga'),
     tipo: 'Prefermento',
     sottotitolo:
       'Calcola le dosi della biga in base a tempi e temperature.',
@@ -207,7 +209,7 @@ export function PaginaUnica() {
           aria-hidden="true"
           className="filigrana-oro pointer-events-none absolute inset-0 opacity-60"
         />
-        <div className="relative mx-auto w-full max-w-3xl px-4 pt-8 pb-7 text-center sm:px-6 sm:pt-12 sm:pb-10">
+        <div className="relative mx-auto w-full max-w-3xl px-4 pt-8 pb-7 text-center sm:px-6 sm:pt-12 sm:pb-10 lg:pt-8 lg:pb-7">
           <h1 className="font-serif text-[1.65rem] leading-[1.08] font-extrabold tracking-tight text-balance text-inchiostro sm:text-[2.6rem] lg:text-5xl">
             La tua pizza,{' '}
             <span className="testo-oro whitespace-nowrap">grammo per grammo</span>.
@@ -247,7 +249,7 @@ export function PaginaUnica() {
         <div
           key={riavvio}
           id="elenco-ricette"
-          className="overflow-hidden rounded-2xl border border-bordo bg-carta/80 shadow-[var(--alone-2)] scroll-mt-20"
+          className="overflow-hidden rounded-2xl border border-bordo bg-carta/80 shadow-[var(--alone-2)] scroll-mt-28 sm:scroll-mt-32"
         >
           {gruppiVisibili(aperto, inRicetta).map((voce, indice) => {
             const aperta = voce.id === aperto;
@@ -262,15 +264,15 @@ export function PaginaUnica() {
                     sempre, così resta leggibile in tutte e tre le voci. Il
                     riquadro si centra in altezza sulla voce, mentre il testo
                     e la freccia restano allineati in alto. */}
-                <span className="grid h-[52px] w-[52px] shrink-0 self-center place-items-center rounded-xl border border-bordo/60 bg-carta text-terracotta">
+                <span className="grid size-14 shrink-0 self-center place-items-center rounded-xl border border-terracotta/25 bg-carta text-terracotta [&>svg]:size-11 min-[375px]:size-16 min-[375px]:[&>svg]:size-12 md:size-[76px] md:[&>svg]:size-[60px]">
                   <IconaGruppo id={voce.id} />
                 </span>
                 <span className="min-w-0 flex-1">
                   {/* Playfair su tutte le larghezze, come le intestazioni del sito. */}
-                  <span className="block font-serif text-[1.2rem] leading-snug font-extrabold text-inchiostro sm:text-xl lg:text-[1.35rem]">
+                  <span className="block font-serif text-[1.25rem] leading-snug font-extrabold text-inchiostro sm:text-[1.4rem] md:text-[1.7rem]">
                     {testa.titolo}
                   </span>
-                  <span className="mt-1 block text-xs leading-relaxed font-normal text-inchiostro-tenue">
+                  <span className="mt-1 block text-xs leading-relaxed font-normal text-inchiostro-tenue md:text-base md:leading-normal md:text-inchiostro">
                     {testa.nota}
                   </span>
                 </span>
@@ -283,7 +285,7 @@ export function PaginaUnica() {
               >
                 <h2>
                   {bloccata ? (
-                    <div className="flex w-full items-start gap-2.5 bg-terracotta-tenue/70 px-2.5 py-4 text-left sm:px-3">
+                    <div className="flex w-full items-center gap-3 bg-terracotta-tenue/85 px-3 py-3.5 text-left md:gap-4 md:px-5">
                       {testaVoce}
                     </div>
                   ) : (
@@ -292,10 +294,10 @@ export function PaginaUnica() {
                       aria-expanded={aperta}
                       aria-controls={`gruppo-${voce.id}`}
                       onClick={() => scegli(voce.id)}
-                      className={`flex w-full items-start gap-2.5 px-2.5 py-4 text-left transition-colors sm:px-3 ${
+                      className={`flex w-full items-center gap-3 px-3 py-3.5 text-left transition-colors md:gap-4 md:px-5 ${
                         aperta
-                          ? 'bg-terracotta-tenue/70'
-                          : 'hover:bg-crema-scuro'
+                          ? 'bg-terracotta-tenue/85'
+                          : 'bg-terracotta-tenue/20 hover:bg-terracotta-tenue/60'
                       }`}
                     >
                       {testaVoce}
@@ -308,7 +310,7 @@ export function PaginaUnica() {
                         strokeWidth={2}
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className={`mt-2 h-3.5 w-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
+                        className={`size-4 shrink-0 transition-transform md:size-5 duration-200 motion-reduce:transition-none ${
                           aperta
                             ? 'rotate-90 text-oro-chiaro'
                             : 'text-inchiostro-tenue'

@@ -5,6 +5,7 @@ export interface VoceElenco {
   /** «Diretto», «Con biga»…: la pillola a destra del nome. */
   tipo: string;
   sottotitolo: string;
+  foto?: string;
 }
 
 /**
@@ -61,13 +62,19 @@ export function ElencoRicette<T extends string>({
                 className="peer sr-only"
               />
               <span
-                className={`solleva flex items-start gap-2.5 rounded-xl border px-3.5 py-3 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-terracotta ${
+                className={`solleva flex items-start gap-2.5 rounded-xl border px-3.5 py-3 ${voce.foto ? "md:gap-4 md:p-4" : ""} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-terracotta ${
                   sceltaOra
                     ? 'border-terracotta/70 bg-terracotta-tenue shadow-[var(--alone-2)]'
                     : 'border-bordo/80 bg-crema-scuro/50'
                 }`}
               >
-                <span
+                {voce.foto ? (
+                  <span className="relative block size-24 shrink-0 self-center min-[375px]:size-28 md:size-32 md:self-start">
+                    <img src={voce.foto} alt="" width={256} height={256} loading="lazy"
+                      className="h-full w-full rounded-lg object-cover" />
+                    {sceltaOra ? <span aria-hidden="true" className="absolute -right-1 -bottom-1 grid h-5 w-5 place-items-center rounded-full border border-carta bg-terracotta text-xs font-bold text-su-oro">✓</span> : null}
+                  </span>
+                ) : <span
                   aria-hidden="true"
                   className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[11px] font-bold transition-colors ${
                     sceltaOra
@@ -76,17 +83,17 @@ export function ElencoRicette<T extends string>({
                   }`}
                 >
                   ✓
-                </span>
+                </span>}
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="block min-w-0 font-serif text-[0.9375rem] leading-snug font-bold text-inchiostro">
+                  <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                    <span className={`block min-w-0 font-serif text-[0.9375rem] leading-snug font-bold text-inchiostro ${voce.foto ? "md:text-lg lg:text-xl" : ""}`}>
                       {voce.nome}
                     </span>
                     <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-bordo bg-crema-scuro/70 px-2 py-0.5 text-[9px] font-semibold tracking-wide text-inchiostro-tenue uppercase">
                       {voce.tipo}
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-inchiostro-tenue">
+                  <span className={`mt-1 block text-xs leading-relaxed text-inchiostro-tenue ${voce.foto ? "md:mt-2 md:max-w-[58ch] md:text-[15px] md:leading-normal" : ""}`}>
                     {voce.sottotitolo}
                   </span>
                 </span>

@@ -340,3 +340,33 @@ describe('nuovo calcolo dal logo', () => {
     })).not.toThrow();
   });
 });
+
+it('conserva nomi, quote e W facoltativi del mix e l’ordine delle fasi',()=>{
+ const archivio=archivioFinto();const stato=caricaStato(archivio);
+ const biga=stato.ricette[RICETTA_CANOTTO.id].opzioni.biga!;
+ biga.mixFarine=[{nome:'Molino A',quota:'60',w:'300'},{nome:'Molino B',quota:'0',w:''}];biga.frigoPrima=true;biga.mixFarineRinfresco=[{nome:'Rinfresco',quota:'100',w:'240'}];
+ salvaStato(stato,archivio);
+ const riaperto=caricaStato(archivio).ricette[RICETTA_CANOTTO.id].opzioni.biga!;
+ expect(riaperto.mixFarineRinfresco).toEqual(biga.mixFarineRinfresco);expect(riaperto.mixFarine).toEqual(biga.mixFarine);expect(riaperto.frigoPrima).toBe(true);
+});
+
+it('salva e riapre tutte le misure e quantità senza duplicare la prima riga',()=>{
+ const archivio=archivioFinto();const stato=caricaStato(archivio);
+ const corrente=stato.ricette[RICETTA_TEGLIA_BIGA.id];
+ const righe=[{forma:'rettangolare' as const,latoA:'30',latoB:'40',diametro:'32',quantita:'1'},{forma:'rettangolare' as const,latoA:'40',latoB:'35',diametro:'32',quantita:'2'}];
+ corrente.valori.teglie.righe=righe;
+ corrente.validi=aggiornaValoriValidi(corrente.validi,corrente.valori);
+ salvaStato(stato,archivio);
+ expect(caricaStato(archivio).ricette[RICETTA_TEGLIA_BIGA.id].valori.teglie.righe).toEqual(righe);
+ const nuovi={...corrente.valori,teglie:{...corrente.valori.teglie,righe:righe.map(r=>({...r,quantita:'2000'}))}};
+ expect(aggiornaValoriValidi(corrente.validi,nuovi).teglie.righe).toEqual(righe);
+});
+
+it('riapre l’ultima lista valida se una misura salvata era ancora incompleta',()=>{
+ const archivio=archivioFinto();const stato=caricaStato(archivio);const corrente=stato.ricette[RICETTA_TEGLIA_BIGA.id];
+ const riga={forma:'rettangolare' as const,latoA:'30',latoB:'40',diametro:'32',quantita:'1'};
+ corrente.valori.teglie.righe=[riga,{...riga,latoA:'40',latoB:'35'}];
+ corrente.validi=aggiornaValoriValidi(corrente.validi,corrente.valori);
+ corrente.valori.teglie.righe=[riga,{...riga,latoA:''}];salvaStato(stato,archivio);
+ expect(caricaStato(archivio).ricette[RICETTA_TEGLIA_BIGA.id].valori.teglie.righe).toEqual(corrente.validi.teglie.righe);
+});

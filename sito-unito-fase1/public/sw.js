@@ -10,8 +10,6 @@
  * Le pagine si chiedono sempre alla rete: quando esce una versione nuova la si
  * vede subito, e se la rete non c'è si apre l'ultima copia salvata.
  *
- * I pacchetti .apk non entrano mai in cache: sono grandi e non servono per
- * far funzionare il sito.
  */
 
 // Il build sostituisce questa riga con la versione e gli asset effettivi.
@@ -35,6 +33,28 @@ const GUSCIO = [
   './icon-maskable-512.png',
 ];
 
+async function accessoValido(risposta) {
+  if (!risposta?.ok || risposta.type !== 'basic') return false;
+  try {
+    const { impronta } = await risposta.clone().json();
+    if (typeof impronta !== 'string') return false;
+    const valore = impronta.trim();
+    return valore === '' || /^[0-9a-f]{64}$/.test(atob(valore).replace(/^pm1:/, ''));
+  } catch {
+    return false;
+  }
+}
+
+async function copiaAccesso(richiesta) {
+  // Cerca dalla versione corrente alla più recente precedente, saltando copie
+  // malformate eventualmente salvate da un vecchio worker.
+  const chiavi = (await caches.keys()).filter(nome => nome.startsWith(PREFISSO) && !nome.endsWith('-pdf'));
+  for (const nome of [CACHE, ...chiavi.reverse().filter(nome => nome !== CACHE)]) {
+    const risposta = await (await caches.open(nome)).match(richiesta);
+    if (await accessoValido(risposta)) return risposta;
+  }
+}
+
 self.addEventListener('install', (evento) => {
   evento.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -47,7 +67,9 @@ self.addEventListener('install', (evento) => {
     // Se il file manca l'installazione non deve fallire: il sito è aperto e
     // l'impronta arriva alla prima apertura online.
     try {
-      await cache.addAll(['./accesso.json']);
+      const url = new URL('accesso.json', self.registration.scope).href;
+      const risposta = await fetch(url, { cache: 'no-store' });
+      if (await accessoValido(risposta)) await cache.put(url, risposta);
     } catch {
       // Nessun file di accesso da salvare.
     }
@@ -69,15 +91,14 @@ self.addEventListener('message', (evento) => {
 
 self.addEventListener('activate', (evento) => {
   evento.waitUntil((async () => {
-    // Una scheda aperta può ancora chiedere i chunk della build precedente.
-    // Se ci sono finestre, rimanda la pulizia alla prossima attivazione senza schede.
-    const finestre = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (!finestre.length) {
-      const chiavi = await caches.keys();
-      await Promise.all(chiavi
-        .filter((chiave) => chiave.startsWith(PREFISSO) && chiave !== CACHE && chiave !== CACHE_PDF)
-        .map((chiave) => caches.delete(chiave)));
-    }
+    // Tieni la versione appena installata e una precedente per le schede
+    // ancora aperte. Le generazioni più vecchie non si accumulano.
+    const chiavi = await caches.keys();
+    const precedenti = chiavi.filter(nome => nome.startsWith(PREFISSO) && !nome.endsWith('-pdf') && nome !== CACHE);
+    const precedente = precedenti.at(-1);
+    const conserva = new Set([CACHE, CACHE_PDF, precedente, precedente && `${precedente}-pdf`]);
+    await Promise.all(chiavi.filter(nome => nome.startsWith(PREFISSO) && !conserva.has(nome))
+      .map(nome => caches.delete(nome)));
     await self.clients.claim();
   })());
 });
@@ -104,15 +125,12 @@ self.addEventListener('fetch', (evento) => {
       } catch {
         // Rete assente: si prova la copia salvata.
       }
-      if (risposta?.ok && risposta.type === 'basic') {
+      if (await accessoValido(risposta)) {
         const copia = risposta.clone();
         evento.waitUntil(caches.open(CACHE).then((cache) => cache.put(richiesta, copia)));
         return risposta;
       }
-      const trovata = await caches.match(richiesta);
-      if (trovata) return trovata;
-      // Niente copia: passa l'errore, così la pagina mostra «Riprova».
-      return risposta ?? Response.error();
+      return (await copiaAccesso(richiesta)) ?? (risposta?.ok ? Response.error() : risposta ?? Response.error());
     })());
     return;
   }
@@ -127,7 +145,11 @@ self.addEventListener('fetch', (evento) => {
       : url.origin + url.pathname;
     evento.respondWith(
       fetch(richiesta)
-        .then((risposta) => {
+        .then(async (risposta) => {
+          if (risposta.status >= 500) {
+            const cache = await caches.open(CACHE);
+            return (await cache.match(pagina)) ?? risposta;
+          }
           // Una risposta di errore non sostituisce l’ultima copia valida.
           const html = (risposta.headers.get('content-type') ?? '').includes('text/html');
           if (risposta.ok && risposta.type === 'basic' && html) {

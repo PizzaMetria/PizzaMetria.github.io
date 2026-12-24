@@ -1,3 +1,4 @@
+import { leggiBlend, type RigaBlend } from '../../lib/blend-farine';
 /**
  * LA SOLA BIGA
  * ============
@@ -46,6 +47,7 @@ export const FATTORE_LIEVITO_SECCO = 0.6;
 export const BIGA_SOLA_ID = 'biga-sola';
 
 export interface RichiestaBigaSola {
+  mixFarine?: RigaBlend[];
   /** Se non impostato, il motore sceglie in base alla finestra ambiente. */
   tuttaInFrigo?: boolean;
   idratazioneScelta?: string;
@@ -98,6 +100,7 @@ function configurazione(
 
     oreBiga: piano.oreTotali,
     motoreBiga: {
+      mixFarine: richiesta.mixFarine,
       temperatura: richiesta.temperatura,
       ore: richiesta.ore,
       temperaturaFrigo: richiesta.temperaturaFrigo,
@@ -152,6 +155,8 @@ function configurazione(
 }
 
 export function calcolaBigaSola(richiesta: RichiestaBigaSola, pianoMisto?: Piano): EsitoBigaSola {
+  const mix=richiesta.mixFarine?leggiBlend(richiesta.mixFarine):undefined;
+  if(mix&&!mix.valido)throw new Error('Controlla quote e W del mix di farine.');
   const piano = pianoMisto ?? pianoMotore({
     temperatura: richiesta.temperatura,
     temperaturaFrigo: richiesta.temperaturaFrigo,
@@ -196,6 +201,7 @@ export function calcolaBigaSola(richiesta: RichiestaBigaSola, pianoMisto?: Piano
     {
       id: 'biga',
       titolo: 'Biga',
+      farine: mix?.farine,
       nota: 'Da preparare',
       voci,
       totale: { etichetta: 'Biga pronta', grammi: peso },

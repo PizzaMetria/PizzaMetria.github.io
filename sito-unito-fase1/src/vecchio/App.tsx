@@ -1,3 +1,7 @@
+import { conFotoRicetta } from '../export/foto';
+import type { MisuraFocaccia } from './types';
+import { FOCACCIA_TEGLIA, validaProdottiRicetta } from './lib/misure-focaccia';
+import {DIAMETRO_TEGLIA, ERRORE_PESO_TEGLIE,leggiTeglie,righeTeglieStoriche,type RigaTeglia} from '../lib/teglie';
 import { rinnovaOrariBiga } from './lib/orari';
 import { useEffect, useRef, useState } from 'react';
 import type {
@@ -22,7 +26,7 @@ import {
   calcolaPerFarina,
   calcolaPerPanetti,
   calcolaPerProdotti,
-  calcolaPerTeglie,
+  calcolaPerTeglieMultiple,
   pesoDaDimensione,
   type RigaProdottoCalcolo,
 } from './lib/calcolo';
@@ -39,10 +43,9 @@ import {
   leggiNumeroDecimale,
   validaModalitaFarina,
   validaModalitaPanetti,
-  validaModalitaProdotti,
-  validaMisuraFormato,
-  validaModalitaTeglie,
+
   validaStimaTeglia,
+  validaMisuraFormato,
 } from './lib/validazione';
 import { creaVistaRicetta } from './lib/vista';
 import { formattaGrammi } from './lib/formato';
@@ -414,7 +417,7 @@ export default function App({
     const [idProdotto, attributo] = campo.split(':');
     const chiaveErrore: ChiaveErrore = gruppo === 'prodotti'
       ? `prodotto-${idProdotto}`
-      : campo as ChiaveErrore;
+      : campo === 'diametroStima' || campo === 'formaStima' ? 'latoA' : campo as ChiaveErrore;
     const chiaveMisura = gruppo === 'prodotti' && (attributo === 'dimA' || attributo === 'dimB')
       ? `prodotto-${idProdotto}-dim-${attributo === 'dimA' ? 'a' : 'b'}` as const
       : undefined;
@@ -424,9 +427,10 @@ export default function App({
     setErrori((precedenti) => {
       const cambiaDisponibilita = gruppo === 'prodotti' || gruppo === 'farina';
       if (!precedenti[chiaveErrore] && !(chiaveMisura && precedenti[chiaveMisura])
-        && !(cambiaDisponibilita && precedenti.prodotti) && !escludiFormato) return precedenti;
+        && !(cambiaDisponibilita && precedenti.prodotti) && !(campo === 'formaStima' && precedenti.latoB) && !escludiFormato) return precedenti;
       const successivi = { ...precedenti };
       delete successivi[chiaveErrore];
+      if (campo === 'formaStima') delete successivi.latoB;
       if (chiaveMisura) delete successivi[chiaveMisura];
       if (escludiFormato) {
         delete successivi[`prodotto-${idProdotto}-dim-a`];
@@ -438,6 +442,31 @@ export default function App({
     setErroreGenerale(null);
     setMessaggioEsportazione(null);
     if (risultato) setDaAggiornare(true);
+  }
+
+  function cambiaMisureFocaccia(altreMisure: MisuraFocaccia[]) {
+    aggiornaCorrente(precedente => {
+      const riga = precedente.valori.prodotti[FOCACCIA_TEGLIA];
+      if (!riga) return precedente;
+      const valori = {...precedente.valori,prodotti:{...precedente.valori.prodotti,[FOCACCIA_TEGLIA]:{...riga,altreMisure}}};
+      return {...precedente,valori,validi:aggiornaValoriValidi(precedente.validi,valori)};
+    });
+    setErrori({});
+    setErroreGenerale(null);
+    setMessaggioEsportazione(null);
+    if (risultato) setDaAggiornare(true);
+  }
+
+  function cambiaTeglie(righe:RigaTeglia[]) {
+    aggiornaCorrente(precedente=>{
+      const prima=righe[0];
+      const prossimi={...precedente.valori,teglie:{latoA:prima.latoA,latoB:prima.latoB,numeroTeglie:prima.quantita,righe}};
+      return {...precedente,valori:prossimi,validi:aggiornaValoriValidi(precedente.validi,prossimi)};
+    });
+    setErrori({});
+    setErroreGenerale(null);
+    setMessaggioEsportazione(null);
+    if(risultato)setDaAggiornare(true);
   }
 
   function calcola(soloDosi = false) {
@@ -467,47 +496,14 @@ export default function App({
 
       let prodotti: RigaProdottoCalcolo[] = [];
       if (ricetta.prodotti) {
-        const righe = (ricetta.prodotti ?? []).map((prodotto) => ({
-          id: prodotto.id,
-          quantita: valori.prodotti?.[prodotto.id]?.quantita ?? '0',
-          peso:
-            valori.prodotti?.[prodotto.id]?.peso ?? String(prodotto.pesoBaseG),
-        }));
-        const esito = validaModalitaProdotti(righe);
-        erroriCalcolo = esito.errori;
+        const esito = validaProdottiRicetta(ricetta,valori);
         if (!esito.valori) {
-          setErrori(erroriCalcolo);
+          setErrori(esito.errori);
           if (proceduraGuidata && paginaApp === 4) vaiAPagina(3);
-          setAnnuncioCalcolo(
-            'Calcolo non eseguito: controlla i formati scelti.',
-          );
+          setAnnuncioCalcolo('Calcolo non eseguito: controlla i formati scelti.');
           return;
         }
-
-        prodotti = esito.valori.map((riga) => {
-          const dimensione = ricetta.prodotti?.find((prodotto) => prodotto.id === riga.id)?.dimensione;
-          if (!dimensione) return riga;
-          const scelta = valori.prodotti?.[riga.id];
-          const latoA = validaMisuraFormato(scelta?.dimA ?? String(dimensione.baseA), dimensione.min, dimensione.max);
-          const latoB = dimensione.tipo === 'stampo'
-            ? validaMisuraFormato(scelta?.dimB ?? String(dimensione.baseB ?? 1), dimensione.min, dimensione.max)
-            : undefined;
-          const messaggio = `Inserisci una misura tra ${dimensione.min} e ${dimensione.max} ${dimensione.unita}.`;
-          if (latoA === null) erroriCalcolo[`prodotto-${riga.id}-dim-a`] = messaggio;
-          if (latoB === null) erroriCalcolo[`prodotto-${riga.id}-dim-b`] = messaggio;
-          if (latoA === null || latoB === null) return riga;
-          const numero = (valore: number) => valore.toLocaleString('it-IT', { maximumFractionDigits: 2 });
-          const misura = dimensione.tipo === 'stampo'
-            ? `${numero(latoA)}×${numero(latoB!)} ${dimensione.unita}`
-            : `Ø ${numero(latoA)} ${dimensione.unita}`;
-          return { ...riga, misura };
-        });
-        if (Object.keys(erroriCalcolo).length) {
-          setErrori(erroriCalcolo);
-          if (proceduraGuidata && paginaApp === 4) vaiAPagina(3);
-          setAnnuncioCalcolo('Controlla le misure dei formati scelti.');
-          return;
-        }
+        prodotti = esito.valori;
       }
 
       if (modalita === 'prodotti') {
@@ -534,12 +530,8 @@ export default function App({
           opzioni,
         );
       } else if (modalita === 'teglie') {
-        const esito = validaModalitaTeglie(
-          valori.teglie.latoA,
-          valori.teglie.latoB,
-          valori.teglie.numeroTeglie,
-        );
-        erroriCalcolo = esito.errori;
+        const esito = leggiTeglie(righeTeglieStoriche(valori.teglie));
+        erroriCalcolo = esito.errore ? {teglieMultiple:esito.errore} : {};
         if (!esito.valori) {
           setErrori(erroriCalcolo);
           if (proceduraGuidata && paginaApp === 4) vaiAPagina(3);
@@ -549,13 +541,19 @@ export default function App({
           return;
         }
 
-        if (!soloDosi) nuovo = calcolaPerTeglie(
-          config,
-          esito.valori.latoA,
-          esito.valori.latoB,
-          esito.valori.numeroTeglie,
-          opzioni,
-        );
+        try {
+          const esitoTeglie = calcolaPerTeglieMultiple(config, esito.valori, opzioni);
+          if (!soloDosi) nuovo = esitoTeglie;
+        } catch (errore) {
+          if (errore instanceof RangeError && errore.message === ERRORE_PESO_TEGLIE) {
+            setErrori({ teglieMultiple: ERRORE_PESO_TEGLIE });
+            setAnnuncioCalcolo(ERRORE_PESO_TEGLIE);
+            if (proceduraGuidata && paginaApp === 4) vaiAPagina(3);
+            return;
+          }
+          // Gli errori della biga si correggono nel passo Personalizza.
+          if (!soloDosi) throw errore;
+        }
       } else if (esitoFarina) {
         const esito = esitoFarina;
         erroriCalcolo = esito.errori;
@@ -564,14 +562,20 @@ export default function App({
         // dalla farina, ripartisce invece l'impasto tra i formati.
         const conStimaTeglie =
           ricetta.famiglia === 'diretto' && !ricetta.prodotti;
-        let stimaTeglia: { latoA: number; latoB: number } | null = null;
+        let stimaTeglia: import('./types').MisuraStimaTeglia | null = null;
         if (conStimaTeglie) {
-          const stima = validaStimaTeglia(
-            valori.farina.latoA,
-            valori.farina.latoB,
-          );
-          erroriCalcolo = { ...erroriCalcolo, ...stima.errori };
-          stimaTeglia = stima.valori;
+          if (ricetta.tegliaTonda && valori.farina.formaStima === 'tonda') {
+            const grezzo = valori.farina.diametroStima?.trim() ?? '';
+            if (grezzo) {
+              const diametro = validaMisuraFormato(grezzo, DIAMETRO_TEGLIA.min, DIAMETRO_TEGLIA.max);
+              if (diametro === null) erroriCalcolo.latoA = 'Inserisci un diametro da 12 a 80 cm.';
+              else stimaTeglia = { diametro };
+            }
+          } else {
+            const stima = validaStimaTeglia(valori.farina.latoA, valori.farina.latoB);
+            erroriCalcolo = { ...erroriCalcolo, ...stima.errori };
+            stimaTeglia = stima.valori;
+          }
         }
 
         if (!esito.valori) {
@@ -646,6 +650,11 @@ export default function App({
         }, 30);
       }
     } catch (errore) {
+      if (errore instanceof RangeError && errore.message === ERRORE_PESO_TEGLIE) {
+        setErroreGenerale(ERRORE_PESO_TEGLIE);
+        setAnnuncioCalcolo(ERRORE_PESO_TEGLIE);
+        return;
+      }
       console.error('Errore di calcolo', errore);
       setErroreGenerale(ERRORE_CALCOLO);
       setAnnuncioCalcolo('Calcolo non eseguito per un errore nei dati.');
@@ -677,7 +686,7 @@ export default function App({
       // solo dal pulsante dell'anteprima. Il disegno è quello del foglio del
       // sito: alla ricetta cambiano i contenuti, non il layout.
       await document.fonts.ready;
-      const dati = datiFoglioRicetta(risultato, config, adesso);
+      const dati = await conFotoRicetta(datiFoglioRicetta(risultato, config, adesso), config.id);
       let blob: Blob;
       if (tipo === 'pdf') {
         // Il motore dei PDF arriva solo quando serve: all'apertura del sito
@@ -745,6 +754,8 @@ export default function App({
       onCambiaModalita={cambiaModalita}
       onCambiaOpzione={cambiaOpzione}
       onCambiaCampo={cambiaCampo}
+      onCambiaTeglie={cambiaTeglie}
+      onCambiaMisureFocaccia={cambiaMisureFocaccia}
       onCambiaParametro={cambiaParametro}
       onRipristinaParametri={ripristinaParametri}
       onCalcola={calcola}

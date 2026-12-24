@@ -2,8 +2,11 @@ import { IMPASTI } from '../config/impasti';
 import { ElencoRicette } from './ElencoRicette';
 import type { TipoImpasto } from '../types';
 
+import { fotoScontornataRicetta } from '../config/foto-ricette';
+
 const VOCI = IMPASTI.map((impasto) => ({
   id: impasto.id,
+  foto: fotoScontornataRicetta(impasto.id),
   nome: impasto.nome,
   tipo: 'Diretto',
   sottotitolo: impasto.sottotitolo,

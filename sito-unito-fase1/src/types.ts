@@ -1,4 +1,5 @@
 import type { RisultatoMiniRicetta } from './lib/miniricette';
+import type { PerditaImpasto } from './lib/perdita-impasto';
 
 /** I tre impasti diretti previsti dal calcolatore libero. */
 export type TipoImpasto = 'verace' | 'contemporanea' | 'teglia';
@@ -67,6 +68,7 @@ export type GiudizioForza = 'ottima' | 'accettabile' | 'distante';
 
 /** Una farina del mix: quota sul totale e forza dichiarata. */
 export interface Farina {
+  nome?: string;
   /** Quota sul peso totale delle farine, in punti percentuali. */
   quota: number;
   /** Forza dichiarata in gradi W, null se non la conosce. */
@@ -143,6 +145,7 @@ export interface InputCalcolo {
   latoB: number;
   diametro: number;
   numeroTeglie: number;
+  teglieMultiple?: import('./lib/teglie').Teglia[];
   grammiPerCm2: number;
   /** Tempi e temperature. */
   tempi: ParametriTempo;
@@ -161,6 +164,8 @@ export interface InputCalcolo {
   riscaldamento: number;
   /** Correzione manuale della dose di lievito, in punti percentuali. */
   correzioneLievito: number;
+  /** Perdita di impasto in lavorazione (compensata nelle dosi). */
+  perditaImpasto?: PerditaImpasto;
 }
 
 /** Passo della tabella di marcia. */
@@ -190,6 +195,7 @@ export interface FasciaCurva {
 
 /** Esito completo del calcolo. */
 export interface RisultatoCalcolo {
+  farine?: Farina[];
   farinaG: number;
   acquaG: number;
   saleG: number;
@@ -199,8 +205,13 @@ export interface RisultatoCalcolo {
   /** La stessa dose espressa in lievito fresco, per confronto. */
   lievitoFrescoG: number;
   pesoImpastoG: number;
+  /** Grammi persi in impastamento (perdita), già compresi nelle dosi. */
+  perditaG?: number;
+  /** Percentuale di perdita applicata. */
+  perditaPercentuale?: number;
   /** Panetti oppure teglie. */
   numeroPezzi: number;
+  ripartizioneTeglie?: import('./lib/teglie').TegliaPesata[];
   pesoPerPezzoG: number;
   /** Impasto che avanza nella modalità "parti dalla farina". */
   residuoG: number | null;

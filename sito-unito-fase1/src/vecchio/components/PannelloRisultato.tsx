@@ -133,12 +133,12 @@ export function PannelloRisultato({
       {vista.ripartizione.length > 0 ? (
         <div className="mt-4 rounded-xl border border-bordo/70 bg-carta/40 px-3.5 py-3">
           <p className="font-serif text-sm font-bold text-inchiostro">
-            Divisione per formato
+            {risultato.teglieMultiple?.length ? 'Divisione per teglia' : 'Divisione per formato'}
           </p>
           <dl className="mt-2 space-y-1.5">
             {vista.ripartizione.map((voce) => (
               <div
-                key={voce.etichetta}
+                key={`${voce.etichetta}-${voce.valore}`}
                 className="flex items-baseline justify-between gap-2"
               >
                 <dt className="min-w-0 break-words text-xs font-semibold text-inchiostro">

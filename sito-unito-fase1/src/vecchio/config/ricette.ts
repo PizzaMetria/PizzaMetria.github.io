@@ -23,8 +23,12 @@ import { formattaGrammi } from '../lib/formato';
 export const TIP_AUTOLISI =
   'L’autolisi è facoltativa e si prepara prima dell’impasto finale. Se la attivi, il calcolatore ripartisce l’acqua del rinfresco tra autolisi e impasto finale.';
 
+export const CONSIGLIO_CAMERA_CALDA =
+  'Per la lievitazione crea una camera calda nel forno spento: luce accesa, un piccolo contenitore d’acqua calda sul fondo e sportello chiuso. Tieni l’ambiente fra 26 e 30 °C: il calore umido dà all’impasto la spinta che gli serve.';
+
 export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
   id: 'pizza-teglia-biga-85',
+  tegliaTonda: true,
   slug: 'pizza-teglia-biga',
   nome: 'Pizza in Teglia con biga',
   descrizione:
@@ -105,7 +109,7 @@ export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
       etichetta: 'Cottura',
       valore: 'Prima cottura — forno F1 P134H, pietra refrattaria',
       paragrafi: [
-        'Preriscaldamento: preriscalda il forno a 300 °C con entrambe le resistenze.',
+        'Preriscalda il forno a 300 °C con entrambe le resistenze.',
         'Prima fase: inforna la teglia con la resistenza superiore spenta e quella inferiore impostata a 270 °C. Cuoci per 5 minuti.',
         'Seconda fase: prosegui per altri 7 minuti, impostando la resistenza superiore a 250 °C per la pizza rossa oppure a 230 °C per la pizza bianca. Per quest’ultima, limita l’accensione della resistenza superiore a una sola volta.',
         'Sforna e fai raffreddare la base su una griglia.',
@@ -116,14 +120,14 @@ export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
     {
       titolo: 'Prepara la biga',
       paragrafi: [
-        'Mescola la farina da {farinaBiga}, l’acqua da {acquaBiga} ({idratazioneBiga} di idratazione) e il lievito da {lievito}. Il composto deve risultare grezzo ma uniforme, senza essere lavorato a lungo. La temperatura della biga a fine impasto deve essere di circa 25 °C. Riponila in un contenitore ermetico: matura {maturazioneBiga}.',
+        'Mescola la farina ({farinaBiga}) con l’acqua ({acquaBiga}, idratazione {idratazioneBiga}) e il lievito ({lievito}). Lavora brevemente, fino a ottenere un composto grezzo ma uniforme. Punta a circa 25 °C a fine impasto. Chiudi la biga in un contenitore ermetico e lasciala maturare {maturazioneBiga}.',
       ],
     },
     {
       titolo: 'Prepara l’autolisi',
       condizione: 'autolisi',
       paragrafi: [
-        'Mescola la farina dell’autolisi ({farinaAutolisi}) con l’acqua destinata all’autolisi ({acquaAutolisi}) fino a ottenere un impasto grossolano.',
+        'Mescola {farinaAutolisi} di farina con {acquaAutolisi} di acqua, fino a ottenere un impasto grossolano.',
         'Copri bene il contenitore e lascialo riposare fino al momento dell’impastamento finale.',
       ],
     },
@@ -152,7 +156,7 @@ export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
     {
       titolo: 'Rigenero, pieghe e puntata in massa',
       paragrafi: [
-        'A 10 minuti dalla chiusura dell’impasto, effettua un rigenero in impastatrice, esegui un giro di pieghe sul banco e trasferisci l’impasto in un contenitore oleato.',
+        'Dopo 10 minuti di riposo, fai un breve rigenero in impastatrice per ridare corda all’impasto. Fai un giro di pieghe sul banco e trasferiscilo in un contenitore unto.',
         'Lascia riposare in massa al caldo (circa 25 °C) fino al raddoppio del volume (indicativamente circa 1 ora).',
       ],
     },
@@ -179,7 +183,7 @@ export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
     {
       titolo: 'Prima cottura — forno F1 P134H, pietra refrattaria',
       paragrafi: [
-        'Preriscaldamento: preriscalda il forno a 300 °C con entrambe le resistenze.',
+        'Preriscalda il forno a 300 °C con entrambe le resistenze.',
         'Prima fase: inforna la teglia con la resistenza superiore spenta e quella inferiore impostata a 270 °C. Cuoci per 5 minuti.',
         'Seconda fase: prosegui per altri 7 minuti, impostando la resistenza superiore a 250 °C per la pizza rossa oppure a 230 °C per la pizza bianca. Per quest’ultima, limita l’accensione della resistenza superiore a una sola volta.',
         'Sforna e fai raffreddare la base su una griglia.',
@@ -200,7 +204,7 @@ export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
   noteEssenziali: [],
   senzaChiarimenti: true,
   tips: [
-    'Usando un prefermento freddo nei periodi più freddi, l’impasto potrebbe chiudersi a una temperatura inferiore a 20 °C, rallentando la lievitazione: in questo caso, utilizza acqua tiepida o calda nel rinfresco per riportare la temperatura finale del mix in target (22–23 °C).',
+    'Se la biga fredda abbassa troppo la temperatura dell’impasto, usa acqua più tiepida nel rinfresco. Punta a 22–23 °C a fine impasto.',
     TIP_AUTOLISI,
     'Cottura nel forno F1 P134H — La camera bassa e la vicinanza della resistenza superiore possono far bruciare la superficie prima che la cottura sia completata. Gli accorgimenti indicati per entrambe le cotture servono a limitare il calore dall’alto e ottenere una cottura più equilibrata. Per la seconda cottura nel F1, sfrutta il forno in caduta e limita le accensioni della resistenza superiore: la base è già precotta e deve soprattutto completarsi la cottura dei condimenti.',
   ],
@@ -208,6 +212,7 @@ export const RICETTA_TEGLIA_BIGA: RicettaConfig = {
 
 export const RICETTA_TRANCIO: RicettaConfig = {
   id: 'trancio-milanese',
+  tegliaTonda: true,
   slug: 'trancio-milanese',
   nome: 'Trancio Milanese',
   descrizione:
@@ -278,7 +283,7 @@ export const RICETTA_TRANCIO: RicettaConfig = {
     {
       titolo: 'Appretto e condimento',
       paragrafi: [
-        'Dopo la stesura, lascia lievitare l’impasto in teglia al caldo per circa 1 ora e mezza – 2 ore, coprendolo adeguatamente (ad esempio con un’altra teglia capovolta o un ulteriore velo d’olio in superficie) per evitare che si secchi. Successivamente, distribuisci la salsa e lascia riposare l’impasto per almeno altri 30 minuti. Nel frattempo, procedi con il preriscaldamento del forno.',
+        'Dopo la stesura, lascia lievitare in teglia al caldo per circa 1 ora e mezza – 2 ore. Per evitare che l’impasto si secchi, coprilo con una teglia capovolta o ungilo in superficie. Distribuisci la salsa e lascia riposare per almeno altri 30 minuti. Nel frattempo, preriscalda il forno.',
       ],
     },
     {
@@ -294,8 +299,10 @@ export const RICETTA_TRANCIO: RicettaConfig = {
   ],
   noteEssenziali: [],
   tips: [
+    'Un po’ d’impasto resta in ciotola: il calcolo aggiunge l’1% di default. Lo cambi in «Modifica ricetta».',
     'Per un impasto diretto al 60% di idratazione è adatta una farina debole, indicativamente W 180–220: garantisce morbidezza e non serve una farina forte.',
     'Con una farina debole, aggiungi l’ultima parte d’acqua molto lentamente, lasciando che venga assorbita prima di versarne altra. Se l’impasto perde forza, evita di insistere con lavorazioni prolungate.',
+    CONSIGLIO_CAMERA_CALDA,
     'Salamino piccante (pizza diavola): se vuoi preparare una pizza con il salamino piccante, taglialo molto sottile e distribuiscilo direttamente sulla salsa prima di infornare. In questo modo cuoce insieme alla pizza fin dall’inizio, rilasciando meglio il suo gusto piccante.',
     'Tieni in considerazione che il lievito secco tende a partire più lentamente rispetto al lievito fresco.',
   ],
@@ -306,7 +313,7 @@ export const RICETTA_CANOTTO: RicettaConfig = {
   slug: 'pizza-contemporanea-con-biga',
   nome: 'Pizza Contemporanea con biga',
   descrizione:
-    'Un cornicione alto, soffice e alveolato racchiude un centro sottile: una pizza che si riconosce dal suo bordo generoso.',
+    'Prepara la biga in anticipo per una pizza dal centro sottile e dal cornicione alto e soffice.',
   famiglia: 'biga-autolisi',
   modalita: ['panetti', 'farina'],
   fasi: [
@@ -389,14 +396,14 @@ export const RICETTA_CANOTTO: RicettaConfig = {
     {
       titolo: 'Prepara la biga',
       paragrafi: [
-        'Mescola la farina da {farinaBiga}, l’acqua da {acquaBiga} ({idratazioneBiga} di idratazione) e il lievito da {lievito}. Il composto deve risultare grezzo ma uniforme, senza essere lavorato a lungo. La temperatura della biga a fine impasto deve essere di circa 25 °C. Riponila in un contenitore ermetico: matura {maturazioneBiga}.',
+        'Mescola la farina ({farinaBiga}) con l’acqua ({acquaBiga}, idratazione {idratazioneBiga}) e il lievito ({lievito}). Lavora brevemente, fino a ottenere un composto grezzo ma uniforme. Punta a circa 25 °C a fine impasto. Chiudi la biga in un contenitore ermetico e lasciala maturare {maturazioneBiga}.',
       ],
     },
     {
       titolo: 'Prepara l’autolisi',
       condizione: 'autolisi',
       paragrafi: [
-        'Mescola la farina dell’autolisi ({farinaAutolisi}) con l’acqua destinata all’autolisi ({acquaAutolisi}) fino a ottenere un impasto grossolano.',
+        'Mescola {farinaAutolisi} di farina con {acquaAutolisi} di acqua, fino a ottenere un impasto grossolano.',
         'Copri bene il contenitore e lascialo riposare fino al momento dell’impastamento finale.',
       ],
     },
@@ -404,7 +411,7 @@ export const RICETTA_CANOTTO: RicettaConfig = {
       titolo: 'Completa l’impasto (rinfresco)',
       condizione: 'senzaAutolisi',
       paragrafi: [
-        'Mescola la farina del rinfresco ({farinaRinfresco}) con l’acqua restante ({acquaFinale}) e unisci tutta la biga. Aggiungi malto, sale e olio, lasciando assorbire gli ingredienti durante la lavorazione. Lavora fino a ottenere un impasto omogeneo e ben strutturato. Considera circa 15 minuti come riferimento, da adattare alla macchina e alla risposta dell’impasto. Una temperatura finale intorno a 21 °C è il riferimento di questa ricetta; l’acqua indicata è già compresa nell’acqua totale ({acquaTotale}).',
+        'Mescola la farina del rinfresco ({farinaRinfresco}) con l’acqua restante ({acquaFinale}) e unisci tutta la biga. Aggiungi malto, sale e olio, lasciando assorbire gli ingredienti durante la lavorazione. Lavora fino a ottenere un impasto omogeneo e ben strutturato. Come riferimento, lavora per circa 15 minuti, adattandoti all’impastatrice, e punta a 21 °C a fine impasto.',
       ],
     },
     {
@@ -412,14 +419,14 @@ export const RICETTA_CANOTTO: RicettaConfig = {
       titolo: 'Completa l’impasto (rinfresco)',
       condizione: 'senzaFarinaRinfresco',
       paragrafi: [
-        'Unisci tutta la biga all’acqua restante ({acquaFinale}). Aggiungi malto, sale e olio, lasciando assorbire gli ingredienti durante la lavorazione. Lavora fino a ottenere un impasto omogeneo e ben strutturato. Considera circa 15 minuti come riferimento, da adattare alla macchina e alla risposta dell’impasto. Una temperatura finale intorno a 21 °C è il riferimento di questa ricetta; l’acqua indicata è già compresa nell’acqua totale ({acquaTotale}).',
+        'Unisci tutta la biga all’acqua restante ({acquaFinale}). Aggiungi malto, sale e olio, lasciando assorbire gli ingredienti durante la lavorazione. Lavora fino a ottenere un impasto omogeneo e ben strutturato. Come riferimento, lavora per circa 15 minuti, adattandoti all’impastatrice, e punta a 21 °C a fine impasto.',
       ],
     },
     {
       titolo: 'Completa l’impasto (rinfresco)',
       condizione: 'autolisi',
       paragrafi: [
-        'Unisci tutta la biga e tutta l’autolisi all’acqua restante ({acquaFinale}). Aggiungi malto, sale e olio, lasciando assorbire gli ingredienti durante la lavorazione. Lavora fino a ottenere un impasto omogeneo e ben strutturato. Considera circa 15 minuti come riferimento, da adattare alla macchina e alla risposta dell’impasto. Una temperatura finale intorno a 21 °C è il riferimento di questa ricetta; l’acqua indicata è già compresa nell’acqua totale ({acquaTotale}).',
+        'Unisci tutta la biga e tutta l’autolisi all’acqua restante ({acquaFinale}). Aggiungi malto, sale e olio, lasciando assorbire gli ingredienti durante la lavorazione. Lavora fino a ottenere un impasto omogeneo e ben strutturato. Come riferimento, lavora per circa 15 minuti, adattandoti all’impastatrice, e punta a 21 °C a fine impasto.',
       ],
     },
     {
@@ -463,7 +470,7 @@ export const RICETTA_CANOTTO: RicettaConfig = {
     'La permanenza dei panetti in frigorifero va coordinata con l’orario di cottura e lo sviluppo dei panetti.',
   ],
   tips: [
-    'Usando un prefermento freddo nei periodi più freddi, l’impasto potrebbe chiudersi a una temperatura inferiore a 20 °C, rallentando la lievitazione: in questo caso, utilizza acqua tiepida o calda nel rinfresco per riportare la temperatura finale del mix in target (22–23 °C).',
+    'Se la biga fredda abbassa troppo la temperatura dell’impasto, usa acqua più tiepida nel rinfresco. Punta a circa 21 °C a fine impasto.',
     'Basi da farcire: per le basi imposta circa 350 °C sia di cielo sia di platea. Sistema al centro del disco di pizza lo stampo in alluminio capovolto, lasciando libero il bordo. Utilizza sempre uno stampo adatto alla temperatura di cottura. Cuoci per circa 2 minuti e 30 secondi e completa con circa 30 secondi a bocca di forno, controllando la colorazione.',
     TIP_AUTOLISI,
   ],
@@ -558,7 +565,7 @@ export const RICETTA_TUTTOFARE: RicettaConfig = {
   slug: 'impasto-tuttofare',
   nome: 'Impasto Tuttofare',
   descrizione:
-    'Un unico impasto per focacce, pizzette, panini e bauletti. Scegli i formati, combina le quantità e calcola tutte le dosi in un’unica volta.',
+    'Panini, pizzette, focacce e bauletti con un solo impasto. Combina i formati che vuoi e calcola tutte le dosi insieme.',
   /** Dicitura della farina nel riquadro, con il simbolo ≥. */
   farinaScheda: 'Farina forte W 280',
   notaScheda:
@@ -621,15 +628,15 @@ export const RICETTA_TUTTOFARE: RicettaConfig = {
       // Un solo punto numerato: i formati scelti stanno dentro come elenco
       // puntato rientrato, senza numerazione secondaria, nell'ordine di
       // infornata.
-      titolo: 'Prodotti lievitati',
-      paragrafi: ['Una volta lievitati, procedi nel seguente modo:'],
+      titolo: 'Preparazione e cottura per formato',
+      paragrafi: ['Segui i passaggi del formato che hai scelto.'],
       voci: [
         {
           titolo: 'Panini',
           condizione: 'prodotto-panini',
           paragrafi: [
             'Arrotonda bene ogni pezzo. Per i semi passa la superficie superiore prima nell’acqua e poi nei semi, quindi poni sulla teglia con spazio per lo sviluppo.',
-            'Lievitazione: riferimento comune; i panini sono pronti quando sono gonfi e leggermente tremolanti muovendo la teglia.',
+            'I panini sono pronti da infornare quando sono gonfi e tremano leggermente se muovi la teglia.',
             'Cottura: circa 180 °C per 11–13 minuti indicativi alla pezzatura base, eventualmente più a lungo secondo forno e sviluppo; leggero vapore se disponibile.',
           ],
         },
@@ -640,15 +647,17 @@ export const RICETTA_TUTTOFARE: RicettaConfig = {
             'Forma delle palline e ponile su carta forno leggermente unta, per facilitare apertura e distacco. Riferimento di disposizione: 12 pezzi da 50 g su teglia 60 × 40 cm.',
             'Dopo la lievitazione comune, ungi appena la superficie e schiaccia in dischi piatti. Condisci con passata, origano e olio.',
             'Se le pizzette vengono cotte a contatto con la pietra refrattaria, puoi infornarle subito dopo il condimento. Altrimenti, attendi circa 30 minuti prima della cottura.',
-            'Cottura: circa 240–250 °C per 8–10 minuti alla pezzatura base. L’umidità è facoltativa se disponibile, non un requisito.',
-            'Eventuale filo d’olio a crudo; la variante con mozzarella e basilico è facoltativa, senza quantità inventate.',
+            'Cottura: circa 240–250 °C per 8–10 minuti alla pezzatura base. Se il forno lo consente, puoi usare un po’ di vapore.',
+            'A piacere, aggiungi un filo d’olio a crudo. Puoi anche farcirle con mozzarella e basilico.',
           ],
         },
         {
           titolo: 'Bauletti / pane in cassetta',
           condizione: 'prodotto-bauletti',
           paragrafi: [
-            'Stendi l’impasto a rettangolo, arrotolalo strettamente a salsicciotto e ponilo nello stampo unto. Riferimento dinamico: {pesoBauletti} in stampo rettangolare 20 × 10 cm, calcolato in base ai parametri selezionati. Lievitazione: il pane è pronto quando l’impasto occupa circa i tre quarti dell’altezza dello stampo. Cottura: circa 180 °C per circa 40 minuti alla pezzatura base, fino a ottenere una colorazione dorata.',
+            'Stendi l’impasto a rettangolo, arrotolalo stretto e mettilo nello stampo unto. Come riferimento, usa uno stampo da 20 × 10 cm per {pesoBauletti} di impasto.',
+            'Lascia lievitare finché l’impasto arriva a circa tre quarti dell’altezza dello stampo.',
+            'Cuoci a 180 °C per circa 40 minuti alla pezzatura indicata, fino a doratura.',
           ],
         },
         {
@@ -671,6 +680,7 @@ export const RICETTA_TUTTOFARE: RicettaConfig = {
   noteEssenziali: [],
   tips: [
     'Utilizza una farina forte, indicativamente W 280 e con almeno il 12% di proteine.',
+    CONSIGLIO_CAMERA_CALDA,
     'Il riposo di 20–25 minuti serve a rilassare l’impasto, non a farlo raddoppiare: una lievitazione lunga in massa rende la mollica meno fitta e regolare.',
     'La temperatura finale dell’impasto (25–29 °C) e quella di lievitazione (circa 28 °C) sono due cose diverse: la prima si misura a impasto finito, la seconda riguarda l’ambiente di crescita.',
     'I tempi di cottura dipendono dalle pezzature di riferimento: adattali al forno e alle dimensioni. Panini e bauletti hanno tempi diversi e non cuociono insieme.',

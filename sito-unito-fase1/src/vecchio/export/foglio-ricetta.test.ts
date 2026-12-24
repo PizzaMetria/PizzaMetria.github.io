@@ -89,7 +89,8 @@ describe('foglio della ricetta', () => {
     expect(pdf).toContain('(Le mie ricette) Tj');
     expect(pdf).not.toContain('(PARAMETRI DELLA RICETTA) Tj');
     expect(pdf).toContain('W 300');
-    expect(pdf).toContain('(Autolisi ·');
+    expect(pdf).not.toContain('(Autolisi ·');
+    expect(pdf).toContain('(AUTOLISI) Tj');
     expect(pdf).toContain('(PROCEDIMENTO) Tj');
     expect(pdf).toContain('(CONSIGLI) Tj');
     expect(pdf).toContain('(Peso impasto) Tj');
@@ -231,4 +232,61 @@ it.each([RICETTA_CANOTTO,RICETTA_TEGLIA_BIGA])('ordine inverso coerente in dosi 
  expect(foglio.marcia?.map(p=>p.titolo)).toEqual(['Biga in frigorifero','Biga a temperatura ambiente']);
  expect(foglio.marcia?.map(p=>p.orario?.ora)).toEqual(['20:00','07:00']);
  expect(foglio.fasi?.[0].avviso).toContain('11 h a 4 °C in frigorifero, poi 13 h a 13 °C a temperatura ambiente');
+});
+
+it.each([RICETTA_CANOTTO,RICETTA_TEGLIA_BIGA])('mix facoltativo conservato nelle dosi e nel foglio di $nome',ricetta=>{
+ const opzioni=opzioniIniziali(ricetta);
+ const mixFarine=[{nome:'Molino A',quota:'60',w:'300'},{nome:'Molino B',quota:'0',w:'200'}];
+ const norm=calcolaPerPanetti(ricetta,3,280,opzioni);
+ const biga={...opzioni.biga!,mixFarine};
+ const config={...ricetta,motoreBiga:biga};
+ const r=calcolaPerPanetti(config,3,280,{...opzioni,biga});
+ expect(r.ingredienti).toEqual(norm.ingredienti);expect(r.pianoBiga).toEqual(norm.pianoBiga);
+ const foglio=datiFoglioRicetta(r,config);
+ expect(foglio.fasi?.[0].avviso??'').not.toContain('Molino A');
+ for(const [i,fase] of r.fasi.entries()){
+  const farine=foglio.fasi![i].voci.filter(v=>v.tipo==='farina');
+  const totale=fase.voci.filter(v=>v.tipo==='farina').reduce((s,v)=>s+v.grammi,0);
+  if(totale>0 && fase.id==='biga'){expect(farine.map(v=>v.nome)).toEqual(['Molino A','Molino B']);expect(farine[0].grammi).toBeCloseTo(totale*.6,10);expect(farine[1].grammi).toBeCloseTo(totale*.4,10);}
+  else if(totale>0){expect(farine.map(v=>v.nome)).toEqual(['Farina']);expect(farine[0].grammi).toBeCloseTo(totale,10);}
+  expect(foglio.fasi![i].voci.reduce((s,v)=>s+v.grammi,0)).toBeCloseTo(fase.voci.reduce((s,v)=>s+v.grammi,0),10);
+ }
+ const faseSenzaFarina=r.fasi.find(f=>f.voci.every(v=>v.tipo!=='farina'));
+ if(faseSenzaFarina)expect(faseSenzaFarina.farine).toBeUndefined();
+});
+
+ it.each([RICETTA_CANOTTO,RICETTA_TEGLIA_BIGA])('mantiene mix distinti nelle fasi e negli export di $nome', ricetta => {
+   const iniziali=opzioniIniziali(ricetta);
+   const biga={...iniziali.biga!,mixFarine:[{nome:'Biga A',quota:'60',w:'330'},{nome:'Biga B',quota:'0',w:'300'}],
+     mixFarineRinfresco:[{nome:'Rinfresco A',quota:'25',w:'220'},{nome:'Rinfresco B',quota:'0',w:'280'}]};
+   const config={...ricetta,motoreBiga:biga};
+   for(const autolisi of [true,false]) {
+     const opzioni={...iniziali,biga,autolisi};
+     const r=calcolaPerPanetti(config,3,280,opzioni);
+     const base=calcolaPerPanetti(ricetta,3,280,{...iniziali,autolisi});
+     expect(r.ingredienti).toEqual(base.ingredienti);
+     expect(r.pianoBiga).toEqual(base.pianoBiga);
+     const foglio=datiFoglioRicetta(r,config);
+     for(const [i,fase] of r.fasi.entries()) {
+       const totale=fase.voci.filter(v=>v.tipo==='farina').reduce((s,v)=>s+v.grammi,0);
+       if(!totale)continue;
+       const dosi=foglio.fasi![i].voci.filter(v=>v.tipo==='farina');
+       expect(dosi.map(v=>v.nome)).toEqual(fase.id==='biga'?['Biga A','Biga B']:['Rinfresco A','Rinfresco B']);
+       expect(dosi[0].grammi).toBeCloseTo(totale*(fase.id==='biga'?.6:.25),10);
+       expect(dosi.reduce((s,v)=>s+v.grammi,0)).toBeCloseTo(totale,10);
+     }
+   }
+ });
+ it('rifiuta il mix non valido del rinfresco senza usare quello della biga',()=>{
+   const opzioni=opzioniIniziali(RICETTA_CANOTTO);
+   const biga={...opzioni.biga!,mixFarineRinfresco:[{quota:'120',w:'300'},{quota:'0',w:'200'}]};
+   expect(()=>calcolaPerPanetti(RICETTA_CANOTTO,3,280,{...opzioni,biga})).toThrow('rinfresco');
+ });
+
+it('ignora il vecchio mix del rinfresco se tutta la farina è nella biga',()=>{
+ const ricetta={...RICETTA_CANOTTO,quotaFarinaBiga:1};
+ const opzioni=opzioniIniziali(ricetta);
+ const biga={...opzioni.biga!,mixFarineRinfresco:[{quota:'120',w:'30'},{quota:'0',w:''}]};
+ const r=calcolaPerPanetti(ricetta,3,280,{...opzioni,biga});
+ expect(r.fasi.filter(f=>f.id!=='biga').every(f=>!f.farine)).toBe(true);
 });

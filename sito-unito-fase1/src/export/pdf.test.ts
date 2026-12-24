@@ -431,3 +431,29 @@ describe('foglio aggiornato', () => {
     expect(testoPdf(creaPdf(datiNota()))).toContain(' RG 0.8 w ');
   });
 });
+
+it.each([false, true])('stampa la foto una sola volta e conserva entrambi i grafici (smartphone: %s)', (stretto) => {
+  const { datiUrl } = conGrafici.grafici.forza;
+  const pdf = new TextDecoder('latin1').decode(creaPdf({
+    ...conGrafici,
+    titolo: 'Pizza Contemporanea con biga',
+    foto: { datiUrl, larghezza: 256, altezza: 256 },
+  }, stretto));
+  expect(pdf.match(/\/Foto Do/g)).toHaveLength(1);
+  expect(pdf).toMatch(/\/XObject <<[^>]*\/Foto \d+ 0 R/);
+  expect(pdf).toContain('/Im1 Do');
+  expect(pdf).toContain('/Im2 Do');
+  expect(pdf).toContain('(Farina) Tj');
+});
+
+it.each([false, true])('conserva il tipo d’impasto e arrotonda la foto anche con un titolo lungo (smartphone: %s)', (stretto) => {
+  const { datiUrl } = conGrafici.grafici.forza;
+  const titolo = 'Pizza tonda Contemporanea con biga e lavorazione a lunga maturazione';
+  for (const tipoImpastoPdf of ['Diretto', 'Indiretto']) {
+    const pdf = new TextDecoder('latin1').decode(creaPdf({
+      ...dati(), titolo, tipoImpastoPdf, foto: { datiUrl, larghezza: 256, altezza: 256 },
+    }, stretto));
+    expect(pdf).toContain(`(${tipoImpastoPdf.toUpperCase()}) Tj`);
+    expect(pdf).toMatch(/ c h W n [^\n]*\/Foto Do Q/);
+  }
+});

@@ -17,6 +17,7 @@ type RispostaFinta = {
   corpo: string;
   headers: { get: (nome: string) => string };
   clone: () => RispostaFinta;
+  json?: () => Promise<unknown>;
 };
 
 function risposta(status: number, corpo: string): RispostaFinta {
@@ -25,6 +26,7 @@ function risposta(status: number, corpo: string): RispostaFinta {
     status,
     type: 'basic',
     corpo,
+    json: async () => JSON.parse(corpo) as unknown,
     headers: { get: () => 'application/json' },
     clone: () => risposta(status, corpo),
   };
@@ -82,9 +84,14 @@ function paginaHtml(
 
 type Rete = (richiesta: { url: string }) => Promise<RispostaFinta>;
 
-function avviaWorker(rete: Rete, voci: Record<string, RispostaFinta>) {
+function avviaWorker(rete: Rete, voci: Record<string, RispostaFinta>, chiavi?: string[]) {
   const gestori: Record<string, (evento: unknown) => void> = {};
   const cache = cacheFinta(voci);
+  const rimosse: string[] = [];
+  if (chiavi) {
+    cache.api.keys = async () => chiavi;
+    cache.api.delete = async (nome?: string) => { if (nome) rimosse.push(nome); return true; };
+  }
   const self = {
     location: { origin: ORIGINE },
     registration: { scope: `${ORIGINE}/` },
@@ -99,7 +106,7 @@ function avviaWorker(rete: Rete, voci: Record<string, RispostaFinta>) {
     ...argomenti: unknown[]
   ) => void;
   avvia(self, cache.api, rete, { error: () => risposta(0, 'errore') });
-  return { gestori, cache };
+  return { gestori, cache, rimosse };
 }
 
 async function eseguiSw({ rete, voci }: { rete: Rete; voci?: Record<string, RispostaFinta> }) {
@@ -140,13 +147,15 @@ async function naviga(
   return esito;
 }
 
-const copiaSalvata = { [FILE_ACCESSO]: risposta(200, 'salvata') };
+const accessoSalvato = JSON.stringify({impronta: btoa('pm1:' + 'a'.repeat(64))});
+const accessoNuovo = JSON.stringify({impronta:''});
+const copiaSalvata = { [FILE_ACCESSO]: risposta(200, accessoSalvato) };
 
 describe('service worker · accesso.json', () => {
   it('con un 503 del server usa la copia salvata', async () => {
     const { esito } = await eseguiSw({ rete: async () => risposta(503, '{}'), voci: copiaSalvata });
     expect(esito.status).toBe(200);
-    expect(esito.corpo).toBe('salvata');
+    expect(esito.corpo).toBe(accessoSalvato);
   });
 
   it('senza rete usa la copia salvata', async () => {
@@ -157,7 +166,7 @@ describe('service worker · accesso.json', () => {
       voci: copiaSalvata,
     });
     expect(esito.status).toBe(200);
-    expect(esito.corpo).toBe('salvata');
+    expect(esito.corpo).toBe(accessoSalvato);
   });
 
   it('con un 503 e nessuna copia lascia passare l’errore', async () => {
@@ -167,10 +176,10 @@ describe('service worker · accesso.json', () => {
 
   it('con un 200 risponde dalla rete e aggiorna la copia', async () => {
     const { esito, scritture } = await eseguiSw({
-      rete: async () => risposta(200, 'nuova'),
-      voci: { [FILE_ACCESSO]: risposta(200, 'vecchia') },
+      rete: async () => risposta(200, accessoNuovo),
+      voci: { [FILE_ACCESSO]: risposta(200, accessoSalvato) },
     });
-    expect(esito.corpo).toBe('nuova');
+    expect(esito.corpo).toBe(accessoNuovo);
     expect(scritture).toContain(FILE_ACCESSO);
   });
 });
@@ -202,4 +211,29 @@ describe('service worker · pagine reindirizzate', () => {
 
     expect(cache.scritture).toEqual([INFORMATIVA]);
   });
+});
+
+it.each(['<html>fallback</html>', '{"impronta":"non-valida"}'])('scarta accesso.json malformato senza sovrascrivere la cache (%s)',async (corpo)=>{
+  const {esito,scritture}=await eseguiSw({rete:async()=>risposta(200,corpo),voci:copiaSalvata});
+  expect(esito.corpo).toBe(accessoSalvato);
+  expect(scritture).toEqual([]);
+});
+
+it('la home usa la cache per un 503, ma conserva il 404 dalla rete',async ()=>{
+  let stato=503;
+  const {gestori}=avviaWorker(async()=>risposta(stato,'errore rete'),{[`${ORIGINE}/index.html`]:paginaHtml('app salvata')});
+  expect((await naviga(gestori,`${ORIGINE}/`)).corpo).toBe('app salvata');
+  stato=404;
+  expect((await naviga(gestori,`${ORIGINE}/`)).status).toBe(404);
+});
+
+it('conserva la versione corrente e una precedente, senza toccare cache estranee',async()=>{
+  const {gestori,rimosse}=avviaWorker(async()=>risposta(503,''),{},[
+    'altro-sito','pizzametria-prima','pizzametria-prima-pdf',
+    'pizzametria-precedente','pizzametria-precedente-pdf','pizzametria-dev','pizzametria-dev-pdf',
+  ]);
+  let fine: Promise<unknown>|undefined;
+  gestori.activate({waitUntil:(p:Promise<unknown>)=>{fine=p;}});
+  await fine;
+  expect(rimosse).toEqual(['pizzametria-prima','pizzametria-prima-pdf']);
 });

@@ -146,3 +146,29 @@ describe('export del calcolatore diretto', () => {
     expect(bloccoExport(undefined, null)).toBeNull();
   });
 });
+
+it('nomi facoltativi delle farine e quote nei dati PDF/JPG dei tre rami liberi',()=>{
+ for(const ramo of ['verace','contemporanea','teglia'] as const){
+  const input={...caso(),ramo,farine:[{nome:'Molino A',quota:60,w:300},{nome:'Molino B',quota:40,w:200}]};
+  const risultato=calcola(input);
+  const foglio=foglioDiretto({risultato,nome:ramo,tonda:ramo!=='teglia',idratazioneScritta:'75',idratazioneConfig:75,tipoLievito:'fresco'});
+  const farine=foglio.dosi?.filter(d=>d.tipo==='farina')??[];
+  expect(farine.map(f=>f.nome)).toEqual(['Molino A','Molino B']);
+  expect(farine.reduce((s,f)=>s+f.grammi,0)).toBeCloseTo(risultato.farinaG,10);
+ }
+});
+
+it('calcola teglie rettangolari e tonde insieme, con riepilogo identico nel PDF/JPG',()=>{
+ const teglieMultiple=[{forma:'rettangolare' as const,latoA:30,latoB:40,diametro:32,quantita:1},{forma:'tonda' as const,latoA:30,latoB:40,diametro:32,quantita:2}];
+ const input={...caso(),teglieMultiple};
+ const r=calcola(input);
+ const area=1200+2*Math.PI*16**2;
+ expect(r.numeroPezzi).toBe(3);
+ expect(r.pesoImpastoG).toBeCloseTo(area*input.grammiPerCm2,8);
+ expect(r.ripartizioneTeglie!.reduce((s,t)=>s+t.pesoG*t.quantita,0)).toBeCloseTo(r.pesoImpastoG,8);
+ const foglio=foglioDi(r);
+ expect(foglio.formati?.voci.map(v=>v.etichetta)).toEqual(['1 teglia da 30 × 40 cm','2 teglie tonde · diametro 32 cm']);
+ expect(foglio.intestazionePdf?.resa).toBe('3 teglie · 2 misure');
+ for(const mobile of [false,true])expect(creaPdf(foglio,mobile).length).toBeGreaterThan(1000);
+ expect(()=>calcola({...input,teglieMultiple:[{...teglieMultiple[0],quantita:2000}]})).toThrow('100');
+});

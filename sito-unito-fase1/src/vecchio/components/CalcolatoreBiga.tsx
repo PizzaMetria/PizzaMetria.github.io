@@ -1,3 +1,7 @@
+import { conFotoRicetta } from '../../export/foto';
+import {LIMITI as LIMITI_RICETTE} from '../lib/validazione';
+import { BlendFarine } from '../../components/BlendFarine';
+import { leggiBlend, type RigaBlend } from '../../lib/blend-farine';
 import { OrarioBiga } from './OrarioBiga';
 import { testoDurata } from '../lib/durate';
 import { orarioFase } from '../../lib/orari';
@@ -44,8 +48,8 @@ function leggi(testo: string, difetto: number): number {
 
 const LIMITI = {
   farinaKg: { min: 0.1, max: 20 },
-  temperatura: { min: 8, max: 32 },
-  frigo: { min: 0, max: 12 },
+  temperatura: LIMITI_RICETTE.temperaturaBiga,
+  frigo: LIMITI_RICETTE.frigoBiga,
 } as const;
 
 // Stessa soglia del resto dell'app: sotto questa larghezza si va a passi,
@@ -68,6 +72,8 @@ const PASSI = ['Dosi e tempi', 'Il tuo impasto'];
  */
 export function CalcolatoreBiga() {
   const [farina, setFarina] = useState('1');
+  const [mixFarine,setMixFarine]=useState<RigaBlend[]|undefined>();
+  const mixValido=!mixFarine||leggiBlend(mixFarine).valido;
   const [inizio, setInizio] = useState(() => orarioPredefinito(0));
   const [fine, setFine] = useState(() => orarioPredefinito(1));
   const [misto, setMisto] = useState(false);
@@ -131,9 +137,9 @@ export function CalcolatoreBiga() {
   
   const programmaMistoValido = stimaMista?.piano !== undefined;
   const { risultato, config, piano } = calcolaBigaSola({
-    farinaKg, temperatura: gradi, temperaturaFrigo: gradiFrigo, ore, tuttaInFrigo, lievito,
+    mixFarine:mixValido?mixFarine:undefined, farinaKg, temperatura: gradi, temperaturaFrigo: gradiFrigo, ore, tuttaInFrigo, lievito,
   }, stimaMista?.piano ? {...stimaMista.piano,frigoPrima} : undefined);
-  const pianoValido = attesa !== null && piano.stato === 'ok' && (!misto || programmaMistoValido);
+  const pianoValido = mixValido && attesa !== null && piano.stato === 'ok' && (!misto || programmaMistoValido);
   const ingressoFrigo = programmaMistoValido ? spostaOrarioBiga(inizio, frigoPrima ? oreInFrigo : oreAmbiente) : '';
   const fasiMiste = programmaMistoValido ? (frigoPrima ? [
     { data: inizio, fine: ingressoFrigo, titolo: 'In frigorifero', nota: `${testoDurata(oreInFrigo)} a ${gradiFrigo} °C` },
@@ -164,28 +170,27 @@ export function CalcolatoreBiga() {
       // Anteprima come nel resto del sito: non si scarica da solo, e il foglio
       // è lo stesso del resto del sito.
       await document.fonts.ready;
-      const dati = { ...datiFoglioRicetta(risultato, config, adesso, 'Calcola il prefermento'), note: [] };
-      let blob: Blob;
-      if (tipo === 'pdf') {
-        // Il motore dei PDF arriva solo quando serve: all'apertura del sito
-        // non pesa sul telefono.
-        const { pdfBlob } = await import('../../export/pdf');
-        blob = pdfBlob(misto ? {
-          ...dati,
+      const base = await conFotoRicetta({ ...datiFoglioRicetta(risultato, config, adesso, 'Calcola il prefermento'), note: [] }, 'biga');
+      const dati = misto ? {
+          ...base,
           marcia: fasiMiste.map(({ data, fine, titolo, nota }) => ({
             orario: orarioFase(new Date(data)),
             quando: '',
             titolo,
             nota: `Fino a ${giornoDi(fine)} alle ${oraDi(fine)} · ${nota}`,
           })),
-          passi: dati.passi.map((passo) => passo.titolo === 'Lascia maturare' ? {
+          passi: base.passi.map((passo) => passo.titolo === 'Lascia maturare' ? {
             ...passo,
             paragrafi: [
               'Chiudi la biga in un contenitore ermetico.',
               frigoPrima ? 'A fine maturazione in ambiente, usa la biga nell’impasto finale.' : 'A fine maturazione, usa la biga direttamente nell’impasto finale appena tolta dal frigo.',
             ],
           } : passo),
-        } : dati, ottimizza);
+        } : base;
+      let blob: Blob;
+      if (tipo === 'pdf') {
+        const { pdfBlob } = await import('../../export/pdf');
+        blob = pdfBlob(dati, ottimizza);
       } else {
         blob = await jpgBlob(dati, SCALA_JPG, ottimizza);
       }
@@ -261,6 +266,7 @@ export function CalcolatoreBiga() {
           incremento={1}
           minimo={LIMITI.temperatura.min}
           massimo={LIMITI.temperatura.max}
+          hint={`Da ${LIMITI.temperatura.min} a ${LIMITI.temperatura.max} °C`}
           decimali={1}
         />
         <CampoNumero
@@ -273,6 +279,7 @@ export function CalcolatoreBiga() {
           incremento={1}
           minimo={LIMITI.frigo.min}
           massimo={LIMITI.frigo.max}
+          hint={`Da ${LIMITI.frigo.min} a ${LIMITI.frigo.max} °C`}
           decimali={0}
         />
       </div>
@@ -356,6 +363,7 @@ export function CalcolatoreBiga() {
         onDisattiva={() => { setMisto(false); setTuttaInFrigo(false); }}
       />
 
+      <BlendFarine value={mixFarine} onChange={setMixFarine}/>
       {misto ? (
         <div className="mt-4 space-y-3 rounded-xl border border-bordo bg-crema-scuro/60 p-3">
           <TempoAmbienteBiga
@@ -380,7 +388,7 @@ export function CalcolatoreBiga() {
             </>
           ) : (
             <p role="status" className="text-xs text-inchiostro-tenue">
-              {attesa === null ? 'Controlla gli orari di inizio e fine.' : !oreMiste.trim() ? 'Con questi orari e temperature il modello non trova una ripartizione compatibile. Modifica gli orari o le temperature.' : stimaMista?.errore}
+              {attesa === null ? 'Controlla gli orari di inizio e fine.' : !oreMiste.trim() ? 'Con questi orari e temperature non c’è una combinazione adatta tra frigo e ambiente. Prova a cambiare la durata o le temperature.' : stimaMista?.errore}
             </p>
           )}
           {messaggio ? <p role="status" className="text-xs">{messaggio.testo}</p> : null}

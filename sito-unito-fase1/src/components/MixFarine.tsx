@@ -1,7 +1,11 @@
+import { useId } from 'react';
+import { CatalogoFarine } from './CatalogoFarine';
 import { formatta } from '../lib/numeri';
 import type { GiudizioForza } from '../types';
 
 export interface RigaFarina {
+  nome?: string;
+  catalogoId?: string;
   quota: string;
   w: string;
 }
@@ -10,6 +14,8 @@ export interface RigaFarina {
 export const MAX_FARINE = 4;
 
 interface Props {
+  onCatalogo?: (indice:number,valori:Partial<RigaFarina>)=>void;
+  soloMedia?: boolean;
   farine: readonly RigaFarina[];
   /** Quota dell'ultima farina: è il resto, non si scrive. */
   resto: number;
@@ -41,7 +47,7 @@ const ETICHETTE: Record<GiudizioForza, string> = {
 };
 
 const CAMPO =
-  'w-full min-w-0 rounded-lg border border-bordo bg-crema px-2 py-2 text-sm text-inchiostro tabular-nums transition-colors hover:border-terracotta/40 focus-visible:border-terracotta';
+  'w-full min-h-11 min-w-0 rounded-lg border border-bordo bg-crema px-3 py-2 text-base text-inchiostro tabular-nums transition-colors hover:border-terracotta/40 focus-visible:border-terracotta';
 
 /**
  * Mix di farine: da una a quattro righe. Tutte tranne l'ultima hanno la quota
@@ -51,6 +57,8 @@ const CAMPO =
  */
 export function MixFarine({
   farine,
+  onCatalogo,
+  soloMedia=false,
   resto,
   errori,
   wMancanti,
@@ -63,14 +71,9 @@ export function MixFarine({
   consigliato,
   finestra,
 }: Props) {
+  const prefisso = useId();
   return (
     <div>
-      <div className="grid grid-cols-[1fr_4.5rem_4.5rem] gap-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-inchiostro-tenue">
-        <span>Farina</span>
-        <span className="text-center">Quota</span>
-        <span className="text-center">W</span>
-      </div>
-
       {farine.map((farina, indice) => {
         const ultima = indice === farine.length - 1;
         const rimovibile = farine.length > 1 && indice > 0;
@@ -78,38 +81,33 @@ export function MixFarine({
         const quotaErrata = errori.quote[indice] === true;
         const forzaErrata = errori.forze[indice] === true;
         const forzaMancante = wMancanti[indice] === true;
-        const idQuota = `mix-quota-errore-${indice}`;
-        const idForza = `mix-w-avviso-${indice}`;
+        const idQuota = `${prefisso}-mix-quota-errore-${indice}`;
+        const idForza = `${prefisso}-mix-w-avviso-${indice}`;
 
         return (
-          <div key={indice} className="mt-1.5 grid grid-cols-[1fr_4.5rem_4.5rem] items-center gap-2">
-            <div className="flex min-w-0 items-center gap-1">
-              <label htmlFor={`farina-${indice}`} className="truncate text-sm text-inchiostro">
-                Farina {indice + 1}
-              </label>
-              {rimovibile ? (
-                <button
-                  type="button"
-                  onClick={() => onRimuovi(indice)}
-                  aria-label={`Togli la farina ${indice + 1}`}
-                  className="shrink-0 rounded-full px-1.5 text-sm leading-none text-inchiostro-tenue transition-colors hover:text-errore"
-                >
-                  ×
-                </button>
-              ) : null}
+          <div key={indice} className="mt-4 grid grid-cols-2 items-start gap-x-4 gap-y-3 rounded-xl border border-bordo/70 bg-carta p-4">
+            <div className="col-span-2 flex items-center justify-between gap-3 border-b border-bordo/60 pb-3">
+              <h4 className="text-base font-semibold">Farina {indice+1}</h4>
+              {rimovibile?<button type="button" onClick={()=>onRimuovi(indice)} aria-label={`Togli la farina ${indice+1}`} className="min-h-11 px-2 text-sm text-inchiostro-tenue underline">Rimuovi</button>:null}
+            </div>
+            {import.meta.env.MODE==='prova'&&onCatalogo?<CatalogoFarine indice={indice} catalogoId={farina.catalogoId} onSelect={v=>onCatalogo(indice,v)}/>:null}
+            <div className="col-span-2 min-w-0">
+              <label className="mb-1.5 block text-sm text-inchiostro-tenue">Nome della farina · facoltativo</label>
+              <input type="text" aria-label={`Nome della farina ${indice+1} (facoltativo)`} placeholder={`Farina ${indice+1}`} maxLength={80} value={farina.nome??''} onChange={e=>onChange(indice,'nome',e.target.value)} className={`${CAMPO} min-w-0`} />
             </div>
 
+            <div className="min-w-0"><p className="mb-1.5 text-sm font-medium">Quota del mix</p>
             {ultima ? (
               <div
                 className="rounded-lg border border-bordo/60 bg-crema-scuro px-2 py-2 text-center text-sm text-inchiostro-tenue tabular-nums"
                 title="Quota restante, calcolata dalle altre"
               >
-                {formatta(Math.max(0, resto), 0)}%
+                {formatta(Math.max(0, resto), Number.isInteger(resto)?0:2)}%
               </div>
             ) : (
               <div className="relative min-w-0">
                 <input
-                  id={`farina-${indice}`}
+                  id={`${prefisso}-farina-${indice}`}
                   type="text"
                   inputMode="decimal"
                   aria-invalid={quotaErrata || undefined}
@@ -129,6 +127,8 @@ export function MixFarine({
               </div>
             )}
 
+            </div>
+            <div className="min-w-0"><p className="mb-1.5 text-sm font-medium">Forza W</p>
             <input
               type="text"
               inputMode="numeric"
@@ -141,13 +141,14 @@ export function MixFarine({
               onChange={(evento) => onChange(indice, 'w', evento.target.value)}
               className={`${CAMPO} text-center aria-[invalid=true]:border-errore ${forzaMancante ? "border-avviso" : ""}`}
             />
+            </div>
             {quotaErrata ? (
-              <p id={idQuota} role="status" className="col-span-3 text-xs text-errore">
+              <p id={idQuota} role="status" className="col-span-2 text-xs text-errore">
                 Farina {indice + 1}. Inserisci una quota da 0% a 100%.
               </p>
             ) : null}
             {forzaErrata || forzaMancante ? (
-              <p id={idForza} role="status" className={`col-span-3 text-xs ${forzaErrata ? 'text-errore' : 'text-avviso'}`}>
+              <p id={idForza} role="status" className={`col-span-2 text-xs ${forzaErrata ? 'text-errore' : 'text-avviso'}`}>
                 {forzaErrata
                   ? `Farina ${indice + 1}. Inserisci un W da 100 a 500 o lascia il campo vuoto.`
                   : `Manca il W della farina ${indice + 1}. Puoi calcolare le dosi, ma il W del mix resta sconosciuto.`}
@@ -167,22 +168,23 @@ export function MixFarine({
         type="button"
         onClick={onAggiungi}
         disabled={farine.length >= MAX_FARINE}
-        className="mt-2 rounded-lg border border-dashed border-bordo px-2.5 py-1.5 text-xs font-semibold text-inchiostro-tenue transition-colors hover:border-terracotta/50 hover:text-oro-chiaro disabled:opacity-40 disabled:hover:border-bordo disabled:hover:text-inchiostro-tenue"
+        className="mt-6 mb-3 min-h-12 w-full rounded-xl border border-dashed border-bordo px-4 py-3 text-base font-semibold text-inchiostro-tenue transition-colors hover:border-terracotta/50 hover:text-oro-chiaro disabled:opacity-40 disabled:hover:border-bordo disabled:hover:text-inchiostro-tenue"
       >
         {farine.length >= MAX_FARINE
           ? `Massimo ${MAX_FARINE} farine`
-          : `+ Aggiungi farina (${farine.length}/${MAX_FARINE})`}
+          : `Aggiungi un’altra farina al mix`}
       </button>
 
       {/* L’anteprima del W sta subito sotto la colonna della forza: ottenuto,
           richiesto e se il mix regge, senza dover scorrere. */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-bordo/60 bg-crema-scuro px-2.5 py-2">
+      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-bordo/60 bg-crema-scuro px-2.5 py-2">
         <span className="text-[10px] font-semibold tracking-[0.12em] text-inchiostro-tenue uppercase">
-          W ottenuto
+          W medio
         </span>
         <span className="font-serif text-lg leading-none text-oro-chiaro tabular-nums">
           {weq === null ? '—' : Math.round(weq)}
         </span>
+        {!soloMedia ? <>
         <span aria-hidden="true" className="text-inchiostro-tenue">
           ·
         </span>
@@ -204,6 +206,7 @@ export function MixFarine({
                 : `✕ troppo ${efficace !== null && consigliato !== null && efficace > consigliato ? 'alto' : 'basso'}`}
           </span>
         ) : null}
+        </> : null}
       </div>
 
       {giudizio === 'distante' && efficace !== null && finestra !== null ? (
@@ -222,7 +225,7 @@ export function MixFarine({
       <p className="mt-1.5 text-xs leading-relaxed text-inchiostro-tenue">
         {consigliato === null
           ? 'L’ultima quota è il resto: si calcola da sé.'
-          : `Per queste ore il modello consiglia W ${consigliato}. Lascia il W vuoto se non lo conosci: le dosi non cambiano.`}
+          : `Per i tempi che hai scelto, il W consigliato è ${consigliato}. Lascia il W vuoto se non lo conosci: le dosi non cambiano.`}
       </p>
     </div>
   );

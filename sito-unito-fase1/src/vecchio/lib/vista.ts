@@ -1,3 +1,6 @@
+import {testoNumeroMisure,vociTeglie} from '../../lib/teglie';
+import { leggiBlend, dosiFarine } from '../../lib/blend-farine';
+import type { IngredienteCalcolato } from '../types';
 import { testoDurata } from './durate';
 import { consiglioForzaRicetta } from './forza-biga';
 import type {
@@ -131,6 +134,11 @@ function formattaDimensioni(latoA: number, latoB: number): string {
 }
 
 function creaResa(risultato: RisultatoCalcolo): string {
+  if (risultato.teglieMultiple?.length) {
+    const righe = vociTeglie(risultato.teglieMultiple);
+    if (righe.length === 1) return `${righe[0].etichetta} · ${righe[0].valore}`;
+    return `${risultato.teglie!.numeroTeglie} teglie · ${testoNumeroMisure(risultato.teglieMultiple)}`;
+  }
   if (risultato.modalita === 'panetti') {
     const numero = formattaIntero(risultato.numeroPanetti ?? 0);
     const peso = formattaGrammi(risultato.pesoPanettoG ?? 0);
@@ -216,6 +224,8 @@ function creaDatiPartenza(risultato: RisultatoCalcolo): VoceVista[] {
         ),
       ),
     });
+  } else if (dati.teglieMultiple?.length) {
+    voci.push(...vociTeglie(risultato.teglieMultiple ?? []));
   } else if (dati.modalita === 'teglie') {
     voci.push(
       {
@@ -241,10 +251,9 @@ function creaDatiPartenza(risultato: RisultatoCalcolo): VoceVista[] {
     if (dati.stimaTeglia) {
       voci.push({
         etichetta: 'Stima teglie',
-        valore: formattaDimensioni(
-          dati.stimaTeglia.latoA,
-          dati.stimaTeglia.latoB,
-        ),
+        valore: dati.stimaTeglia.diametro !== undefined
+            ? `Ø ${formattaNumero(dati.stimaTeglia.diametro, 1)} cm`
+            : formattaDimensioni(dati.stimaTeglia.latoA, dati.stimaTeglia.latoB),
       });
     }
   }
@@ -345,6 +354,13 @@ function percentualeIngrediente(
   }
 }
 
+/** Stessa ripartizione per schermo, PDF e JPG, senza cambiare le dosi del motore. */
+export function vociFaseConFarine(fase:FaseCalcolata):(IngredienteCalcolato & {quotaMix?:number})[]{
+ return fase.voci.flatMap(voce=>voce.tipo==='farina'&&fase.farine?.length
+  ? dosiFarine(fase.farine,voce.grammi).map(f=>({...voce,etichetta:f.nome,grammi:f.grammi,quotaMix:f.quota/100}))
+  : [voce]);
+}
+
 function creaFasi(risultato: RisultatoCalcolo, ricetta: RicettaConfig): FaseVista[] {
   return risultato.fasi.map((fase: FaseCalcolata) => ({
     id: fase.id,
@@ -358,11 +374,11 @@ function creaFasi(risultato: RisultatoCalcolo, ricetta: RicettaConfig): FaseVist
           risultato.pianoBiga.avviso,
         ].filter(Boolean).join(' ') || undefined
       : fase.avviso,
-    voci: fase.voci.map((voce) => ({
+    voci: vociFaseConFarine(fase).map((voce) => ({
       etichetta: voce.etichetta,
       valore: formattaGrammiIngrediente(voce.grammi, voce.tipo),
       tipo: voce.tipo,
-      ...(() => { const quota = percentualeIngrediente(ricetta, risultato, voce.chiave); return quota ? { percentuale: quota.valore, basePercentuale: quota.base } : {}; })(),
+      ...(() => { const quota = percentualeIngrediente(ricetta, risultato, voce.chiave); return quota ? { percentuale: quota.valore * (voce.quotaMix ?? 1), basePercentuale: quota.base } : {}; })(),
     })),
 
     // I totali di fase sono di sola lettura: si arrotondano all'intero senza
@@ -384,6 +400,18 @@ function baseMalto(ricetta: RicettaConfig): string {
 }
 
 function farinaDelRisultato(ricetta: RicettaConfig, risultato: RisultatoCalcolo): string {
+  const richiesta=ricetta.motoreBiga;
+  if(richiesta?.mixFarine || richiesta?.mixFarineRinfresco){
+    const descrivi=(mix:typeof richiesta.mixFarine)=>{
+      if(!mix)return 'una farina';
+      const b=leggiBlend(mix);
+      return `${b.farine.filter(f=>f.quota>0).length === 1 ? 'una farina' : 'mix'}${b.w===null?'':` · W medio ${Math.round(b.w)}`}`;
+    };
+    const biga=`Biga: ${descrivi(richiesta.mixFarine)}`;
+    return risultato.fasi.some(f=>f.id!=='biga'&&f.voci.some(v=>v.tipo==='farina'&&v.grammi>0))
+      ? `${biga}; rinfresco: ${descrivi(richiesta.mixFarineRinfresco)}` : biga;
+  }
+
   if (ricetta.farinaScheda) {
     return (ricetta.quotaFarinaBiga ?? 1) >= 1 ? ricetta.farinaDescrizione : ricetta.farinaScheda;
   }
@@ -457,7 +485,7 @@ function creaParametri(
   }
 
   // Due farine, due forze: il W della biga non è quello del rinfresco.
-  parametri.push({
+  if(!risultato.fasi.some(f=>f.farine?.length))parametri.push({
     etichetta: 'Farina',
     valore: farinaDelRisultato(ricetta, risultato),
   });
@@ -743,6 +771,8 @@ function creaQuantitaEsportazione(risultato: RisultatoCalcolo): VoceVista[] {
 
   if ((risultato.prodotti ?? []).length > 0) {
     voci.push(...creaRipartizione(risultato));
+  } else if (risultato.teglieMultiple?.length) {
+    voci.push(...vociTeglie(risultato.teglieMultiple));
   } else if (risultato.modalita === 'teglie' && risultato.teglie) {
     voci.push(
       {
@@ -797,10 +827,9 @@ function creaQuantitaEsportazione(risultato: RisultatoCalcolo): VoceVista[] {
       voci.push(
         {
           etichetta: 'Stima teglie',
-          valore: formattaDimensioni(
-            risultato.stimaTeglie.latoA,
-            risultato.stimaTeglie.latoB,
-          ),
+          valore: risultato.stimaTeglie.diametro !== undefined
+            ? `Ø ${formattaNumero(risultato.stimaTeglie.diametro, 1)} cm`
+            : formattaDimensioni(risultato.stimaTeglie.latoA, risultato.stimaTeglie.latoB),
         },
         {
           etichetta: 'Teglie intere (stima)',
@@ -868,8 +897,18 @@ export function creaVistaRicetta(
     riepilogoTecnico: creaRiepilogoTecnico(ricetta, risultato),
     fasi: creaFasi(risultato, ricetta),
     parametri: creaParametri(ricetta, risultato),
-    ripartizione: creaRipartizione(risultato),
-    noteEssenziali: [...(ricetta.noteEssenziali ?? [])],
+    ripartizione: risultato.teglieMultiple?.length ? vociTeglie(risultato.teglieMultiple) : creaRipartizione(risultato),
+    noteEssenziali: [
+      ...(risultato.perditaG !== undefined && risultato.perditaG >= 0.5
+        ? [
+            `Perdita in impastamento ${formattaNumero(
+              risultato.perditaPercentuale ?? 0,
+              1,
+            )}% (circa ${formattaGrammi(risultato.perditaG)} g), già compresa nelle dosi.`,
+          ]
+        : []),
+      ...(ricetta.noteEssenziali ?? []),
+    ],
     note: [...ricetta.note],
     chiarimenti: creaChiarimenti(ricetta, risultato),
   };

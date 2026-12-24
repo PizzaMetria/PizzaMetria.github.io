@@ -1,0 +1,167 @@
+{
+  "version": "v0.2",
+  "policy": {
+    "exclude": [
+      "S02 output-di-calcolatore",
+      "S03/S04 schema-didattico"
+    ],
+    "D01": "Incluso come approssimazione dichiarata: 1,0667% fresco, non convertito a 1%.",
+    "scope": "Differenza rispetto a idratazioni di ricette, non errore biologico o garanzia di maturazione.",
+    "folds": "Esclusione famiglia prima di calibrazione, dispersione e supporto; parametri/soglie fissati, nessuna selezione su questi risultati."
+  },
+  "calibration": {
+    "rows": 12,
+    "families": 10,
+    "model": {
+      "Q": 3,
+      "A": 55,
+      "b": 7.014091503016542,
+      "sse": 279.04187446454915,
+      "anchored": true,
+      "tau": 0,
+      "T0": 20
+    }
+  },
+  "metrics": {
+    "coverage": "11/12",
+    "MAE_accepted": 4.318181818181818,
+    "baselineMAE_all": 3.2083333333333335,
+    "baselineMAE_same_accepted": 3.0454545454545454,
+    "maxAcceptedError": 11,
+    "mixedCoverage": "4/5"
+  },
+  "results": [
+    {
+      "id": "R14",
+      "family": "MolinoCarrieri",
+      "H": 45,
+      "prediction": 56,
+      "status": "experimental-estimate",
+      "absoluteError": 11,
+      "baseline": 45,
+      "baselineError": 0,
+      "mixed": false
+    },
+    {
+      "id": "N01",
+      "family": "Petra/Giannino-comparative",
+      "H": 44,
+      "prediction": 49,
+      "status": "experimental-estimate",
+      "absoluteError": 5,
+      "baseline": 45,
+      "baselineError": 1,
+      "mixed": false
+    },
+    {
+      "id": "N02",
+      "family": "Petra/Giannino-comparative",
+      "H": 50,
+      "prediction": 55,
+      "status": "documented-protocol",
+      "absoluteError": 5,
+      "baseline": 45,
+      "baselineError": 5,
+      "mixed": false
+    },
+    {
+      "id": "N03",
+      "family": "Petra/Rundo-neoclassica",
+      "H": 45,
+      "prediction": 48,
+      "status": "experimental-estimate",
+      "absoluteError": 3,
+      "baseline": 45,
+      "baselineError": 0,
+      "mixed": false
+    },
+    {
+      "id": "N05",
+      "family": "OmarBusi/biga-corta-lunga",
+      "H": 50,
+      "prediction": 45,
+      "status": "experimental-estimate",
+      "absoluteError": 5,
+      "baseline": 45,
+      "baselineError": 5,
+      "mixed": false
+    },
+    {
+      "id": "N06",
+      "family": "OmarBusi/biga-corta-lunga",
+      "H": 50,
+      "prediction": null,
+      "status": "outside-support",
+      "absoluteError": null,
+      "baseline": 45,
+      "baselineError": 5,
+      "mixed": true
+    },
+    {
+      "id": "N08",
+      "family": "MolinoPordenone/Marinato-ciabatta",
+      "H": 45,
+      "prediction": 45,
+      "status": "experimental-estimate",
+      "absoluteError": 0,
+      "baseline": 45,
+      "baselineError": 0,
+      "mixed": false
+    },
+    {
+      "id": "S01",
+      "family": "Giorilli",
+      "H": 44,
+      "prediction": 47,
+      "status": "experimental-estimate",
+      "absoluteError": 3,
+      "baseline": 45,
+      "baselineError": 1,
+      "mixed": true
+    },
+    {
+      "id": "E5-01",
+      "family": "Lauri",
+      "H": 44.5,
+      "prediction": 45,
+      "status": "experimental-estimate",
+      "absoluteError": 0.5,
+      "baseline": 45,
+      "baselineError": 0.5,
+      "mixed": true
+    },
+    {
+      "id": "E5-02",
+      "family": "Bongiovanni",
+      "H": 44,
+      "prediction": 50,
+      "status": "experimental-estimate",
+      "absoluteError": 6,
+      "baseline": 45,
+      "baselineError": 1,
+      "mixed": false
+    },
+    {
+      "id": "F01",
+      "family": "TeleQuebec/Catervi",
+      "H": 50,
+      "prediction": 51,
+      "status": "experimental-estimate",
+      "absoluteError": 1,
+      "baseline": 45,
+      "baselineError": 5,
+      "mixed": true
+    },
+    {
+      "id": "D01",
+      "family": "Millebolle/PanCristal",
+      "H": 60,
+      "prediction": 52,
+      "status": "experimental-estimate",
+      "absoluteError": 8,
+      "baseline": 45,
+      "baselineError": 15,
+      "mixed": true
+    }
+  ]
+}

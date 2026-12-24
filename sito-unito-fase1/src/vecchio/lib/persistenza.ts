@@ -1,3 +1,5 @@
+import { FOCACCIA_TEGLIA, ripristinaMisureFocaccia } from './misure-focaccia';
+import {DIAMETRO_TEGLIA, ripristinaTeglie} from '../../lib/teglie';
 import type {
   ModalitaCalcolo,
   OpzioniRicetta,
@@ -17,7 +19,7 @@ import {
   parametriIniziali,
   sanificaParametri,
 } from '../config/personalizzazione';
-import { LIMITI, leggiIntero, leggiNumeroDecimale } from './validazione';
+import { LIMITI, leggiIntero, leggiNumeroDecimale, validaMisuraFormato } from './validazione';
 import { oreAttesa } from './motore-biga';
 
 export const CHIAVE_STATO = 'impasti-pizza:v1';
@@ -47,7 +49,7 @@ function clona(valori: ValoriGrezzi): ValoriGrezzi {
   return {
     panetti: { ...valori.panetti },
     farina: { ...valori.farina },
-    teglie: { ...valori.teglie },
+    teglie: { ...valori.teglie, ...(valori.teglie.righe?{righe:valori.teglie.righe.map(t=>({...t}))}:{}) },
     prodotti: Object.fromEntries(
       Object.entries(valori.prodotti).map(([id, riga]) => [id, { ...riga }]),
     ),
@@ -179,6 +181,12 @@ function farinaValida(valore: unknown): string | null {
   return valore;
 }
 
+function diametroStimaValido(valore: unknown): string | undefined {
+  if (typeof valore !== 'string') return undefined;
+  return valore.trim() === '' || validaMisuraFormato(valore, DIAMETRO_TEGLIA.min, DIAMETRO_TEGLIA.max) !== null
+    ? valore : undefined;
+}
+
 function stimaValida(
   latoA: unknown,
   latoB: unknown,
@@ -238,6 +246,10 @@ function sanificaProdotti(
       sanificata.dimB = misuraValida(riga.dimB) ?? iniziale.dimB;
     }
 
+    if (id === FOCACCIA_TEGLIA) {
+      const altreMisure = ripristinaMisureFocaccia(riga.altreMisure) ?? iniziale.altreMisure;
+      if (altreMisure) sanificata.altreMisure = altreMisure;
+    }
     risultato[id] = sanificata;
   }
 
@@ -271,8 +283,11 @@ function sanificaValori(
         fallback.farina.pesoPanetto,
       latoA: stima.latoA,
       latoB: stima.latoB,
+      ...(farina.formaStima === 'tonda' ? { formaStima: 'tonda' as const } : {}),
+      ...(typeof farina.diametroStima === 'string' ? { diametroStima: diametroStimaValido(farina.diametroStima) } : {}),
     },
     teglie: {
+      ...(ripristinaTeglie(teglie.righe)?{righe:ripristinaTeglie(teglie.righe)}:{}),
       latoA: latoValido(teglie.latoA) ?? fallback.teglie.latoA,
       latoB: latoValido(teglie.latoB) ?? fallback.teglie.latoB,
       numeroTeglie:
@@ -344,6 +359,9 @@ function sanificaBiga(
       LIMITI.frigoBiga.min,
       LIMITI.frigoBiga.max,
     ),
+    ...(Array.isArray(dati.mixFarine) ? {mixFarine:dati.mixFarine.slice(0,4).map(r=>{const x=oggetto(r);return {catalogoId:typeof x.catalogoId==='string'?x.catalogoId:undefined,nome:typeof x.nome==='string'?x.nome.slice(0,80):'',quota:typeof x.quota==='string'?x.quota:'0',w:typeof x.w==='string'?x.w:''};})} : {}),
+    ...(Array.isArray(dati.mixFarineRinfresco) ? {mixFarineRinfresco:dati.mixFarineRinfresco.slice(0,4).map(r=>{const x=oggetto(r);return {catalogoId:typeof x.catalogoId==='string'?x.catalogoId:undefined,nome:typeof x.nome==='string'?x.nome.slice(0,80):'',quota:typeof x.quota==='string'?x.quota:'0',w:typeof x.w==='string'?x.w:''};})} : {}),
+    ...(typeof dati.frigoPrima === 'boolean'?{frigoPrima:dati.frigoPrima}:{}),
     ...(typeof dati.tuttaInFrigo === 'boolean' ? { tuttaInFrigo: dati.tuttaInFrigo } : {}),
     ...(typeof dati.oreAmbienteMisto === 'string' ? { oreAmbienteMisto: dati.oreAmbienteMisto } : {}),
     ...(oraImpasto ? { oraImpasto } : {}),
@@ -392,6 +410,12 @@ function creaStatoRicetta(
     Object.keys(validiGrezzi).length > 0
       ? sanificaValori(validiGrezzi, valori)
       : valori;
+
+  // Una lista parzialmente digitata non deve far perdere le altre misure al riavvio.
+  const teglieSalvate=oggetto(oggetto(grezzo.valori).teglie);
+  if(Array.isArray(teglieSalvate.righe) && !ripristinaTeglie(teglieSalvate.righe) && validi.teglie.righe){
+    valori.teglie={...validi.teglie,righe:validi.teglie.righe.map(t=>({...t}))};
+  }
 
   const opzioni = sanificaOpzioni(ricetta, oggetto(grezzo.opzioni));
 
@@ -539,8 +563,13 @@ export function aggiornaValoriValidi(
         precedenti.farina.pesoPanetto,
       latoA: stima?.latoA ?? precedenti.farina.latoA,
       latoB: stima?.latoB ?? precedenti.farina.latoB,
+      ...(nuovi.farina.formaStima ? { formaStima: nuovi.farina.formaStima } : {}),
+      ...(nuovi.farina.diametroStima !== undefined ? {
+        diametroStima: diametroStimaValido(nuovi.farina.diametroStima) ?? precedenti.farina.diametroStima,
+      } : {}),
     },
     teglie: {
+      ...(nuovi.teglie.righe ? {righe:ripristinaTeglie(nuovi.teglie.righe) ?? precedenti.teglie.righe} : {}),
       latoA: latoValido(nuovi.teglie.latoA) ?? precedenti.teglie.latoA,
       latoB: latoValido(nuovi.teglie.latoB) ?? precedenti.teglie.latoB,
       numeroTeglie:

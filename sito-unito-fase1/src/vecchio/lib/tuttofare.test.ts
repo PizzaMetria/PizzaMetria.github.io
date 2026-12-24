@@ -1,3 +1,6 @@
+import { validaProdottiRicetta } from './misure-focaccia';
+import { datiFoglioRicetta } from '../export/foglio-ricetta';
+import { creaPdf } from '../../export/pdf';
 import { describe, expect, it } from 'vitest';
 import {
   PRODOTTI_TUTTOFARE,
@@ -193,7 +196,7 @@ describe('Impasto Tuttofare — modalità farina', () => {
       { etichetta: 'Avanzo totale', valore: '1.152 g' },
     ]);
     const passi = componiProcedimento(RICETTA_TUTTOFARE, risultato);
-    const prodotti = passi.find((passo) => passo.titolo === 'Prodotti lievitati');
+    const prodotti = passi.find((passo) => passo.titolo === 'Preparazione e cottura per formato');
     expect(prodotti?.voci?.map((voce) => voce.titolo)).toEqual([
       'Pizzette', 'Bauletti / pane in cassetta',
     ]);
@@ -220,24 +223,24 @@ describe('Impasto Tuttofare — procedimento e consigli', () => {
     const passi = componiProcedimento(RICETTA_TUTTOFARE, risultato);
     const formati =
       passi
-        .find((passo) => passo.titolo === 'Prodotti lievitati')
+        .find((passo) => passo.titolo === 'Preparazione e cottura per formato')
         ?.voci?.map((voce) => voce.titolo) ?? [];
 
     expect(formati).toEqual(['Panini', 'Focacce']);
   });
 
-  it('raggruppa i formati nel punto «Prodotti lievitati», in ordine di infornata', () => {
+  it('raggruppa i formati nel punto «Preparazione e cottura per formato», in ordine di infornata', () => {
     const risultato = calcolaPerProdotti(
       RICETTA_TUTTOFARE,
       righe({ pizzette: [2, 50], panini: [1, 90], focacce: [1, 200], bauletti: [1, 500] }),
     );
     const passi = componiProcedimento(RICETTA_TUTTOFARE, risultato);
     const lievitati = passi.find(
-      (passo) => passo.titolo === 'Prodotti lievitati',
+      (passo) => passo.titolo === 'Preparazione e cottura per formato',
     );
 
     expect(lievitati?.paragrafi).toEqual([
-      'Una volta lievitati, procedi nel seguente modo:',
+      'Segui i passaggi del formato che hai scelto.',
     ]);
     expect(lievitati?.voci?.map((voce) => voce.titolo)).toEqual([
       'Panini',
@@ -250,7 +253,7 @@ describe('Impasto Tuttofare — procedimento e consigli', () => {
       'Impasto',
       'Pieghe e riposo',
       'Divisione e formatura',
-      'Prodotti lievitati',
+      'Preparazione e cottura per formato',
     ]);
 
     const formatura = passi.find(
@@ -343,7 +346,7 @@ describe('focacce del calcolatore misto', () => {
   function voceFocacce(valori: Partial<Record<string, [number, number]>>) {
     const risultato = calcolaPerProdotti(RICETTA_TUTTOFARE, righe(valori));
     return componiProcedimento(RICETTA_TUTTOFARE, risultato)
-      .find((passo) => passo.titolo === 'Prodotti lievitati')
+      .find((passo) => passo.titolo === 'Preparazione e cottura per formato')
       ?.voci?.find((voce) => voce.titolo === 'Focacce');
   }
 
@@ -414,5 +417,38 @@ describe('focacce del calcolatore misto', () => {
     expect(teglia?.pesoBaseG).toBe(530);
     expect(teglia?.dimensione?.baseA).toBe(30);
     expect(teglia?.dimensione?.baseB).toBe(40);
+  });
+});
+
+describe('Tuttofare — più misure di focaccia in teglia',()=>{
+  it('unisce due teglie diverse e sei panini nello stesso impasto e foglio',()=>{
+    const valori=valoriIniziali(RICETTA_TUTTOFARE.id);
+    valori.prodotti.panini.quantita='6';
+    valori.prodotti['focacce-teglia'].quantita='1';
+    valori.prodotti['focacce-teglia'].altreMisure=[{quantita:'1',dimA:'40',dimB:'35'}];
+    const esito=validaProdottiRicetta(RICETTA_TUTTOFARE,valori);
+    expect(esito.errori).toEqual({});
+    const r=calcolaPerProdotti(RICETTA_TUTTOFARE,esito.valori!);
+    expect(r.prodotti?.filter(p=>p.id==='focacce-teglia').map(p=>[p.misura,p.pesoG])).toEqual([['30×40 cm',530],['40×35 cm',620]]);
+    expect(r.pesoImpastoG).toBeCloseTo(530+620+6*Number(valori.prodotti.panini.peso),8);
+    const foglio=datiFoglioRicetta(r,RICETTA_TUTTOFARE);
+    expect(foglio.formati?.voci.map(v=>v.etichetta)).toEqual(expect.arrayContaining([
+      'Focaccia in teglia (30×40 cm)','Focaccia in teglia (40×35 cm)',
+    ]));
+    expect(creaPdf(foglio).length).toBeGreaterThan(1000);
+  });
+
+  it('include il peso aggiuntivo anche partendo dalla farina e rifiuta lati invalidi o oltre cento teglie',()=>{
+    const valori=valoriIniziali(RICETTA_TUTTOFARE.id);
+    const focaccia=valori.prodotti['focacce-teglia'];
+    focaccia.altreMisure=[{quantita:'1',dimA:'40',dimB:'35'}];
+    const esito=validaProdottiRicetta(RICETTA_TUTTOFARE,valori);
+    const r=calcolaPerFarina(RICETTA_TUTTOFARE,1,null,undefined,null,esito.valori!);
+    expect(r.residuoG).toBeCloseTo(r.pesoImpastoG-620,8);
+    focaccia.altreMisure[0].dimA='no';
+    expect(validaProdottiRicetta(RICETTA_TUTTOFARE,valori).valori).toBeNull();
+    focaccia.altreMisure[0]={quantita:'100',dimA:'40',dimB:'35'};
+    focaccia.quantita='1';
+    expect(validaProdottiRicetta(RICETTA_TUTTOFARE,valori).errori.prodotti).toContain('100');
   });
 });

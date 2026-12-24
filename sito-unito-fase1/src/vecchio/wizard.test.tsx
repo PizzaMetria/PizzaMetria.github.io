@@ -98,3 +98,32 @@ it('mostra ore e istante sincronizzati nello stesso controllo della biga', () =>
   expect(html).toContain('value="20:00"');
   expect(html).toContain('value="12"');
 });
+
+it('offre due preset e nasconde il rinfresco quando tutta la farina è nella biga',()=>{
+ const ricetta=RICETTE.find(r=>r.famiglia==='biga-autolisi')!;
+ const stato=caricaStato(null).ricette[ricetta.id];
+ const props={ricetta,modalita:'teglie' as const,opzioni:stato.opzioni,valori:stato.valori,parametri:stato.parametri,personalizzata:false,errori:{},erroreGenerale:null,
+ onCambiaModalita(){},onCambiaOpzione(){},onCambiaCampo(){},onCambiaParametro(){},onRipristinaParametri(){},onCalcola(){}};
+ const html=renderToStaticMarkup(<FormCalcolo {...props} sezione="tutto"/>);
+ expect(html).toContain('30 × 40 cm');expect(html).toContain('40 × 35 cm');expect(html).not.toContain('40 × 60 cm');
+ expect(html).toContain('Farine della biga');expect(html).toContain('Farine del rinfresco');
+ const tuttaBiga=renderToStaticMarkup(<FormCalcolo {...props} parametri={{...props.parametri,percentualeBiga:100}} sezione="tutto"/>);
+ expect(tuttaBiga).toContain('Farine della biga');expect(tuttaBiga).not.toContain('Farine del rinfresco');
+});
+
+it('mostra i formati del Tuttofare con entrambi i metodi nel passo dosi', () => {
+  const ricetta = RICETTE.find(r => r.prodotti)!;
+  const stato = caricaStato(null).ricette[ricetta.id];
+  const props = {
+    ricetta, opzioni: stato.opzioni, valori: stato.valori, parametri: stato.parametri,
+    personalizzata: false, errori: {}, erroreGenerale: null,
+    onCambiaModalita() {}, onCambiaOpzione() {}, onCambiaCampo() {},
+    onCambiaParametro() {}, onRipristinaParametri() {}, onCalcola() {},
+  };
+  for (const modalita of ['prodotti', 'farina'] as const) {
+    const html = renderToStaticMarkup(<FormCalcolo {...props} modalita={modalita} sezione="dosi" />);
+    expect(html).toContain('Pizzette');
+    expect(html).toContain('Panini');
+    expect(html).toContain('Pane in cassetta');
+  }
+});

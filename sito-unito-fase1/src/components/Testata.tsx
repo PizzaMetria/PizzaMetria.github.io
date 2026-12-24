@@ -20,6 +20,7 @@ export function Testata({
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-bordo/70 bg-crema/85 backdrop-blur-lg">
+        {import.meta.env.MODE === 'prova' ? <div className="bg-[#a74316] px-3 py-1.5 text-center text-sm font-bold tracking-widest text-white">VERSIONE TEST</div> : null}
         <div className="mx-auto flex w-full max-w-6xl items-center gap-2.5 px-3.5 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <a
             href={href}
@@ -34,11 +35,11 @@ export function Testata({
             title={onHome ? 'Torna all’inizio e ricomincia' : undefined}
             className="flex min-w-0 items-center gap-2.5 sm:gap-3"
           >
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-carta shadow-[0_8px_18px_-10px_rgba(138,109,78,0.55)] ring-1 ring-bordo/70 sm:h-16 sm:w-16">
-              <Marchio className="h-10 w-10 sm:h-11 sm:w-11" />
+            <span className="grid size-[68px] shrink-0 place-items-center rounded-2xl bg-carta shadow-[0_8px_18px_-10px_rgba(138,109,78,0.55)] ring-1 ring-bordo/70 [--marchio-oro:#896746] sm:size-[84px]">
+              <Marchio className="size-[62px] sm:size-[76px]" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-serif text-lg leading-none font-extrabold tracking-tight text-inchiostro sm:text-2xl">
+              <span className="block truncate font-serif text-xl leading-none font-extrabold tracking-tight text-inchiostro sm:text-2xl">
                 PizzaMetria
               </span>
               <span className="mt-1 block truncate text-[10px] font-semibold tracking-[0.18em] text-oro-chiaro uppercase sm:text-xs">

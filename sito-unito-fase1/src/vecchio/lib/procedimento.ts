@@ -37,6 +37,7 @@ function porzioni(risultato: RisultatoCalcolo): Porzioni {
 
 /** Istruzione di staglio coerente con la modalità di calcolo attiva. */
 function formazionePanetti(risultato: RisultatoCalcolo): string {
+  if(risultato.teglieMultiple?.length)return 'Dividi l’impasto nei pesi indicati in «Divisione per teglia», formando una porzione per ogni teglia.';
   const { numero, peso } = porzioni(risultato);
 
   if (numero === null || numero <= 0 || peso === null) {
@@ -72,6 +73,7 @@ function formazionePanetti(risultato: RisultatoCalcolo): string {
 
 /** Divisione in porzioni e formatura, con testo corretto anche per una sola. */
 function divisionePorzioni(risultato: RisultatoCalcolo): string {
+  if(risultato.teglieMultiple?.length)return 'Dividilo nei pesi indicati in «Divisione per teglia» e forma una porzione per ogni teglia.';
   const { numero, peso } = porzioni(risultato);
 
   if (numero === null || numero <= 0 || peso === null) {

@@ -1,3 +1,5 @@
+import {MODELLO_BIGA} from './biga-proporzionale';
+import {MAX_TEGLIE,LATI_TEGLIA} from '../../lib/teglie';
 import type { ErroriCampi } from '../types';
 
 /** Limiti generosi che evitano risultati non rappresentabili. */
@@ -5,16 +7,16 @@ export const LIMITI = {
   maxPanetti: 1000,
   maxPesoPanettoG: 50_000,
   maxFarinaKg: 1000,
-  maxLatoTegliaCm: 500,
-  maxTeglie: 100,
+  maxLatoTegliaCm: LATI_TEGLIA.max,
+  maxTeglie: MAX_TEGLIE,
   /** Tetto di sicurezza per i pezzi del calcolatore misto. */
   maxPezzi: 1000,
   /** Temperatura dell'ambiente per la maturazione della biga, in °C. */
-  temperaturaBiga: { min: 8, max: 32 },
+  temperaturaBiga: { min: 8, max: MODELLO_BIGA.temperaturaMax },
   /** Attesa della biga, in ore. */
   oreBiga: { min: 1, max: 72 },
   /** Temperatura del frigorifero, in °C. */
-  frigoBiga: { min: 0, max: 12 },
+  frigoBiga: { min: MODELLO_BIGA.temperaturaMin, max: 12 },
 } as const;
 
 export const MESSAGGI = {

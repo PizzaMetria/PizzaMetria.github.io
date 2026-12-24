@@ -5,12 +5,16 @@ import type { DatiFoglio, FaseFoglio, PassoFoglio } from '../../export/foglio';
 import type { RicettaConfig, RisultatoCalcolo } from '../types';
 import { tipsRicetta } from '../config/ricette';
 import { componiProcedimento } from '../lib/procedimento';
-import { creaVistaRicetta, tipoImpasto } from '../lib/vista';
+import { creaVistaRicetta, tipoImpasto, vociFaseConFarine } from '../lib/vista';
 import {
   formattaDataOra,
   formattaNumero,
   formattaPercentuale,
 } from '../lib/formato';
+
+function ingredienteConForza(nome: string, w: number | null) {
+  return w === null ? nome : `${nome} · W ${w}`;
+}
 
 /**
  * La ricetta calcolata nel foglio condiviso del sito.
@@ -37,14 +41,23 @@ export function datiFoglioRicetta(
   // i grammi li tiene il risultato: le due liste sono parallele, voce per voce.
   const fasi: FaseFoglio[] = vista.fasi.map((fase, indiceFase) => {
     const calcolata = risultato.fasi[indiceFase];
+    const ingredienti = vociFaseConFarine(calcolata);
+    const farine = calcolata.farine?.filter(farina => farina.quota > 0) ?? [];
+    const w = farine.length && farine.every(farina => farina.w !== null)
+      ? Math.round(farine.reduce((somma, farina) => somma + farina.quota * (farina.w ?? 0), 0) / 100)
+      : null;
+    const titoloMix = farine.length > 1
+      ? w === null ? 'Mix di farine · W medio non disponibile' : `Mix di farine · W medio ${w}`
+      : undefined;
     return {
       titolo: fase.titolo,
       nota: fase.nota,
       avviso: fase.avviso,
+      titoloMix,
       voci: fase.voci.map((voce, indiceVoce) => ({
-        nome: voce.etichetta,
+        nome: ingredienteConForza(voce.etichetta, ingredienti[indiceVoce]?.tipo === 'farina' && farine.length === 1 ? w : null),
         tipo: voce.tipo,
-        grammi: calcolata?.voci[indiceVoce]?.grammi ?? 0,
+        grammi: ingredienti[indiceVoce]?.grammi ?? 0,
         // Nella vista la percentuale è una frazione: il foglio la vuole sul cento.
         percentuale:
           typeof voce.percentuale === 'number' ? voce.percentuale * 100 : undefined,
@@ -123,13 +136,16 @@ export function datiFoglioRicetta(
     fasi,
     riepilogo: vista.riepilogoTecnico.map((gruppo) => ({
       titolo: gruppo.titolo,
-      voci: gruppo.voci.map((voce) => ({
+      voci: gruppo.voci.filter(voce =>
+        (voce.etichetta !== 'Farina' || !risultato.fasi.some(fase => fase.farine?.length)) &&
+        (voce.etichetta !== 'Autolisi' || !risultato.fasi.some(fase => fase.id === 'autolisi')),
+      ).map((voce) => ({
         etichetta: voce.etichetta,
         valore: voce.valore,
-        valorePdf: voce.etichetta === 'Farina' ? ricetta.farinaPdf : undefined,
+        valorePdf: voce.etichetta === 'Farina' && !ricetta.motoreBiga?.mixFarine && !ricetta.motoreBiga?.mixFarineRinfresco ? ricetta.farinaPdf : undefined,
       })),
     })),
-    formati: risultato.prodotti?.length
+    formati: risultato.teglieMultiple?.length ? {titolo:'Divisione per teglia',voci:vista.ripartizione} : risultato.prodotti?.length
       ? {
           titolo: 'Divisione per formato',
           voci: risultato.modalita === 'farina' ? vista.ripartizione : vista.riepilogoTecnico[1].voci.filter(
