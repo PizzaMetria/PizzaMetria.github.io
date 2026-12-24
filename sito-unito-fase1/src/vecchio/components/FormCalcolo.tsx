@@ -32,6 +32,7 @@ import { TempoAmbienteBiga } from './TempoAmbienteBiga';
 import { CampoNumero } from './CampoNumero';
 import { SelettoreModalita } from './SelettoreModalita';
 import { PannelloPersonalizzazione } from './PannelloPersonalizzazione';
+import { PERDITA_IMPASTO_MAX } from '../../lib/perdita-impasto';
 
 export type GruppoValori = keyof ValoriGrezzi;
 export type CambiaCampo = (
@@ -306,6 +307,56 @@ export function FormCalcolo({
             );
           })}
         </div>
+      </div>
+
+      <div className="mt-3">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-bordo bg-crema-scuro/60 px-2.5 py-2.5">
+          <input
+            type="checkbox"
+            checked={opzioni.perdita?.attiva ?? false}
+            onChange={(evento) =>
+              onCambiaOpzione('perdita', {
+                attiva: evento.target.checked,
+                percentuale: opzioni.perdita?.percentuale ?? 1,
+              })
+            }
+            className="mt-0.5 h-4 w-4 shrink-0 accent-terracotta"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-inchiostro">
+              Compensa la perdita di impasto
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-inchiostro-tenue">
+              L’impasto che resta in ciotola si aggiunge, così panetti e
+              teglie pesano quanto chiesto. Di solito 1%.
+            </span>
+          </span>
+        </label>
+        {opzioni.perdita?.attiva ? (
+          <div className="mt-2">
+            <CampoNumero
+              id="perdita-impasto"
+              label="Perdita"
+              unit="%"
+              value={String(opzioni.perdita?.percentuale ?? 1).replace('.', ',')}
+              onChange={(valore) => {
+                const numero = Number.parseFloat(valore.replace(',', '.'));
+                onCambiaOpzione('perdita', {
+                  attiva: true,
+                  percentuale: Number.isFinite(numero)
+                    ? Math.min(PERDITA_IMPASTO_MAX, Math.max(0, numero))
+                    : (opzioni.perdita?.percentuale ?? 1),
+                });
+              }}
+              inputMode="decimal"
+              incremento={0.1}
+              minimo={0}
+              massimo={PERDITA_IMPASTO_MAX}
+              decimali={1}
+              hint={`Da 0 a ${PERDITA_IMPASTO_MAX}%, di solito 1%`}
+            />
+          </div>
+        ) : null}
       </div>
 
       {ricetta.famiglia !== 'diretto' && senzaFarinaRinfresco ? (

@@ -26,7 +26,8 @@ import type {
 } from '../types';
 
 /** Resa dell'impasto: frazione che resta dopo la lavorazione. */
-export function resaDellaRicetta(opzioni: OpzioniRicetta): number {
+export function resaDellaRicetta(opzioni: OpzioniRicetta, ricetta?: RicettaConfig): number {
+  if (ricetta && ricetta.famiglia !== 'diretto') return 1;
   return resaImpasto(opzioni.perdita as any);
 }
 
@@ -580,7 +581,7 @@ export function calcolaPerPanetti(
   richiediPositivo('Il peso del panetto', pesoPanettoG);
 
   const fattore = derivaRicetta(ricetta, opzioni).fattorePeso;
-  const resa = resaImpasto(opzioni.perdita as any);
+  const resa = ricetta.famiglia === 'diretto' ? resaImpasto(opzioni.perdita as any) : 1;
   const pesoDesiderato = numeroPanetti * pesoPanettoG;
   const base = calcolaDaFarinaTotale(
     ricetta,
@@ -623,7 +624,7 @@ function stimaTeglieDaFarina(
   const area = misura.diametro !== undefined ? Math.PI * (misura.diametro / 2) ** 2 : misura.latoA * misura.latoB;
   const pesoPerTeglia =
     calcolaDaFarinaTotale(ricetta, farinaBase * (area / areaBase), opzioni)
-      .pesoImpastoG * resaImpasto(opzioni.perdita as any);
+      .pesoImpastoG * (ricetta.famiglia === 'diretto' ? resaImpasto(opzioni.perdita as any) : 1);
 
   const intere = Math.floor(pesoImpastoG / pesoPerTeglia);
   return {
@@ -648,7 +649,7 @@ export function calcolaPerFarina(
   }
 
   const farinaTotaleG = farinaKg * 1000;
-  const resa = resaImpasto(opzioni.perdita as any);
+  const resa = ricetta.famiglia === 'diretto' ? resaImpasto(opzioni.perdita as any) : 1;
   const base = calcolaDaFarinaTotale(ricetta, farinaTotaleG, opzioni);
 
   let panettiInteri: number | null = null;
@@ -738,7 +739,7 @@ export function calcolaPerTeglie(
   const areaTeglia = latoA * latoB;
   const fattorePerTeglia = areaTeglia / areaBase;
   const fattoreTotale = fattorePerTeglia * numeroTeglie;
-  const resa = resaImpasto(opzioni.perdita as any);
+  const resa = ricetta.famiglia === 'diretto' ? resaImpasto(opzioni.perdita as any) : 1;
   const farinaTotaleG = (farinaBaseG * fattoreTotale) / resa;
   const base = calcolaDaFarinaTotale(ricetta, farinaTotaleG, opzioni);
  if(base.pesoImpastoG>MAX_IMPASTO_TEGLIE_G)throw new RangeError(ERRORE_PESO_TEGLIE);
@@ -787,7 +788,7 @@ export function calcolaPerTeglieMultiple(ricetta:RicettaConfig, righe:readonly T
  const base=calcolaDaFarinaTotale(ricetta,riferimento.farinaTotaleG*areaTotale/(misuraBase.latoA*misuraBase.latoB),opzioni);
  if(base.pesoImpastoG>MAX_IMPASTO_TEGLIE_G)throw new RangeError(ERRORE_PESO_TEGLIE);
  const numeroTeglie=righe.reduce((s,t)=>s+t.quantita,0);
- const resa=resaImpasto(opzioni.perdita as any);
+ const resa=ricetta.famiglia === 'diretto' ? resaImpasto(opzioni.perdita as any) : 1;
  return {...riferimento,...base,
   perditaG:base.pesoImpastoG*(1-resa),
   perditaPercentuale:(1-resa)*100,
@@ -857,7 +858,7 @@ export function calcolaPerProdotti(
     0,
   );
   const fattore = derivaRicetta(ricetta, opzioni).fattorePeso;
-  const resa = resaImpasto(opzioni.perdita as any);
+  const resa = ricetta.famiglia === 'diretto' ? resaImpasto(opzioni.perdita as any) : 1;
   const base = calcolaDaFarinaTotale(
     ricetta,
     pesoProdottiG / (fattore * resa),

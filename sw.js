@@ -13,7 +13,7 @@
  */
 
 // Il build sostituisce questa riga con la versione e gli asset effettivi.
-const BUILD = {"versione":"b0c361e6ef7724cd","sito":["./assets/biga-D0wwBrnk.webp","./assets/canotto-con-biga-D-YEUV1v.webp","./assets/impasto-tuttofare-uJ6LRq0F.webp","./assets/index-B1cZpCI5.css","./assets/index-YHHDJDeq.js","./assets/inter-variable-Dx4kXJAl.woff2","./assets/pizza-in-teglia-wpVFdV7m.webp","./assets/playfair-display-variable-BOwq7MWX.woff2","./assets/playfair-display-variable-italic-DmbndNpe.woff2","./assets/teglia-con-biga-wsnDlbdj.webp","./assets/tinos-bold-qGf2y18O.woff2","./assets/tinos-regular-rilFpyjL.woff2","./assets/tonda-contemporanea-KS8mAA2j.webp","./assets/tonda-verace-CfGTvX-W.webp","./assets/trancio-milanese-S95BSyMz.webp"],"pdf":["./assets/PaginePdf-CyH3pPqz.js","./assets/pdf-2XShfmPs.js","./assets/pdf.worker.min-B5Yc7dP4.mjs"]};
+const BUILD = {"versione":"ed05a583a18924a2","sito":["./assets/biga-D0wwBrnk.webp","./assets/canotto-con-biga-D-YEUV1v.webp","./assets/impasto-tuttofare-uJ6LRq0F.webp","./assets/index-B1cZpCI5.css","./assets/index-CJXG8Uy3.js","./assets/inter-variable-Dx4kXJAl.woff2","./assets/pizza-in-teglia-wpVFdV7m.webp","./assets/playfair-display-variable-BOwq7MWX.woff2","./assets/playfair-display-variable-italic-DmbndNpe.woff2","./assets/teglia-con-biga-wsnDlbdj.webp","./assets/tinos-bold-qGf2y18O.woff2","./assets/tinos-regular-rilFpyjL.woff2","./assets/tonda-contemporanea-KS8mAA2j.webp","./assets/tonda-verace-CfGTvX-W.webp","./assets/trancio-milanese-S95BSyMz.webp"],"pdf":["./assets/PaginePdf-DXH_lZsi.js","./assets/pdf-DA3xrzEk.js","./assets/pdf.worker.min-B5Yc7dP4.mjs"]};
 const CACHE = `pizzametria-${BUILD?.versione ?? 'dev'}`;
 const CACHE_PDF = `${CACHE}-pdf`;
 const ASSET_PDF = new Set((BUILD?.pdf ?? []).map(

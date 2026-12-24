@@ -1,4 +1,4 @@
-import{i as Fe,a as ze,T as zo,F as ue,S as J,t as pe,g as xe,b as ve,d as Ee,L as be}from"./index-YHHDJDeq.js";const ie={larghezza:595.28,altezza:841.89,margine:44},ye={larghezza:360,altezza:780,margine:26};let j=ie,z=j.larghezza-j.margine*2,lo=j.altezza-30;function Te(g){j=g?ye:ie,z=j.larghezza-j.margine*2,lo=j.altezza-30}const ee={F1:"Helvetica",F2:"Helvetica-Bold",F3:"Times-Roman",F4:"Times-Bold"},Me={F1:uo(`
+import{i as Fe,a as ze,T as zo,F as ue,S as J,t as pe,g as xe,b as ve,d as Ee,L as be}from"./index-CJXG8Uy3.js";const ie={larghezza:595.28,altezza:841.89,margine:44},ye={larghezza:360,altezza:780,margine:26};let j=ie,z=j.larghezza-j.margine*2,lo=j.altezza-30;function Te(g){j=g?ye:ie,z=j.larghezza-j.margine*2,lo=j.altezza-30}const ee={F1:"Helvetica",F2:"Helvetica-Bold",F3:"Times-Roman",F4:"Times-Bold"},Me={F1:uo(`
     278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278
     556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556
     1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778
